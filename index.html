@@ -84,6 +84,20 @@ body::before {
 .liste li.st-en-cours   { background: #fdf0e3 !important; border-left-color: #f2b98a; }
 .liste li.st-en-attente { background: #eaf1fb !important; border-left-color: #8fb2e6; }
 .liste li.st-abandonne  { background: #f1f1f1 !important; border-left-color: #c2c2c2; }
+
+  /* Bouton Fermer remplacé par une croix noire */
+.fiche button[data-nf-croix] {
+  color: #1b2620 !important;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  font-size: 24px;
+  font-weight: 400;
+  line-height: 1;
+  min-width: 40px;
+  min-height: 40px;
+  padding: 0 8px;
+}
   
 </style>
   
@@ -179,6 +193,17 @@ function toucheCase(ta) {
         if (cls) li.classList.add(cls);
       });
     }
+
+        function croix() {
+      document.querySelectorAll('.fiche button').forEach(function(b) {
+        if (b.dataset.nfCroix) return;
+        if (b.textContent.trim().toLowerCase() !== 'fermer') return;
+        b.dataset.nfCroix = '1';
+        b.textContent = '\u2715';
+        b.title = 'Fermer';
+        b.setAttribute('aria-label', 'Fermer');
+      });
+    }
                           
     function barre() {
       document.querySelectorAll('.fiche textarea').forEach(function(ta) {
@@ -236,6 +261,7 @@ function toucheCase(ta) {
       barre();
       // 4bis. Couleur des fiches selon le statut
       colorer();
+      croix();
     });
     observer.observe(document.body, { childList: true, subtree: true });
 

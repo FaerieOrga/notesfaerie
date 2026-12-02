@@ -245,6 +245,82 @@ function toucheCase(ta) {
       });
     }
 
+    function menuCanal() {
+      var OPTIONS_CANAL = [
+        '-',
+        'SMS',
+        'Appel et contact ok',
+        'Appel tenté avec message',
+        'Appel tenté sans possibilité de message',
+        'Face à face',
+        'Messenger'
+      ];
+      var fiche = document.querySelector('.fiche');
+      if (!fiche) return;
+
+      fiche.querySelectorAll('input').forEach(function(inp) {
+        if (inp.type === 'date' || inp.type === 'checkbox') return;
+
+        // Si le menu déroulant est déjà créé, garder sa valeur synchronisée
+        if (inp.dataset.nfCanal) {
+          var selExistant = inp.nextElementSibling;
+          if (selExistant && selExistant.tagName === 'SELECT' && selExistant.value !== inp.value) {
+            if (inp.value && !Array.from(selExistant.options).some(function(o) { return o.value === inp.value; })) {
+              var optSup = document.createElement('option');
+              optSup.value = inp.value;
+              optSup.textContent = inp.value;
+              selExistant.appendChild(optSup);
+            }
+            selExistant.value = inp.value;
+          }
+          return;
+        }
+
+        // Vérifier que le libellé du champ est bien "Canal"
+        var labelEl = inp.closest('label') || inp.previousElementSibling;
+        if (!labelEl && inp.parentElement && inp.parentElement.children.length === 1) {
+          labelEl = inp.parentElement.previousElementSibling;
+        }
+        if (!labelEl) return;
+
+        var clone = labelEl.cloneNode(true);
+        clone.querySelectorAll('input, select, textarea').forEach(function(el) { el.remove(); });
+        if (clone.textContent.trim().toLowerCase() !== 'canal') return;
+
+        inp.dataset.nfCanal = '1';
+
+        // Créer le menu déroulant avec le même style que Auteur et Résultat
+        var sel = document.createElement('select');
+        var modele = fiche.querySelector('select');
+        if (modele && modele.className) sel.className = modele.className;
+
+        var liste = OPTIONS_CANAL.slice();
+        if (inp.value && liste.indexOf(inp.value) === -1) liste.unshift(inp.value);
+        if (liste.indexOf('') === -1) liste.unshift('');
+
+        liste.forEach(function(optVal) {
+          var opt = document.createElement('option');
+          opt.value = optVal;
+          opt.textContent = optVal === '' ? '— Choisir —' : optVal;
+          sel.appendChild(opt);
+        });
+        sel.value = inp.value;
+
+        // Transmettre le choix à l'application pour l'enregistrement dans Google Sheets
+        sel.addEventListener('change', function() {
+          var ancienneVal = inp.value;
+          var inputSetter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set;
+          inputSetter.call(inp, sel.value);
+          if (inp._valueTracker) inp._valueTracker.setValue(ancienneVal);
+          inp.dispatchEvent(new Event('input', { bubbles: true }));
+          inp.dispatchEvent(new Event('change', { bubbles: true }));
+        });
+
+        inp.style.display = 'none';
+        inp.after(sel);
+      });
+    }
+
     var observer = new MutationObserver(function() {
            // 1. Boutons MémoTâches et MémoNotes dans le header
       var header = document.querySelector('header');
@@ -276,6 +352,7 @@ function toucheCase(ta) {
 
       // 3. Boutons de mise en forme dans la fiche
       barre();
+      menuCanal();
       // 4bis. Couleur des fiches selon le statut
       colorer();
       croix();

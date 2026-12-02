@@ -239,6 +239,17 @@ function toucheCase(ta) {
     });
     observer.observe(document.body, { childList: true, subtree: true });
 
+    // 5. Un clic à côté d'une fiche ouverte ne la ferme plus
+    document.addEventListener('click', function(e) {
+      var fiche = document.querySelector('.fiche');
+      if (!fiche) return;
+      var t = e.target;
+      if (t === document.body || t === document.documentElement || t.id === 'root') return;
+      if (!fiche.contains(t) && t.contains(fiche)) {
+        e.stopPropagation();
+      }
+    }, true);
+    
     // 4. Un clic sur un lien l'ouvre sans ouvrir la fiche de la note
     document.addEventListener('click', function(e) {
       var a = e.target.closest && e.target.closest('a.link-auto');

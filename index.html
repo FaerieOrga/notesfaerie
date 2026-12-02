@@ -100,17 +100,19 @@ body::before {
 }
 
   /* Fiches abandonnées : grisées et effacées */
-.liste li.st-abandonne {
+/* Fiches abandonnées et Non : grisées et effacées */
+.liste li.st-abandonne,
+.liste li.st-non {
   opacity: 0.5;
   filter: grayscale(1);
   box-shadow: none;
   transition: opacity 0.2s;
 }
-  /* Surbrillance au survol : toutes les fiches sauf les abandonnées */
-.liste li:not(.st-abandonne) {
+  /* Surbrillance au survol : toutes les fiches sauf les abandonnées et Non */
+.liste li:not(.st-abandonne):not(.st-non) {
   transition: filter 0.2s, box-shadow 0.2s, transform 0.2s;
 }
-.liste li:not(.st-abandonne):hover {
+.liste li:not(.st-abandonne):not(.st-non):hover {
   filter: brightness(1.04) saturate(1.1);
   box-shadow: 0 4px 12px rgba(27, 38, 32, 0.25);
   transform: translateY(-1px);

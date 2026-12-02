@@ -98,6 +98,17 @@ body::before {
   min-height: 40px;
   padding: 0 8px;
 }
+
+  /* Fiches abandonnées : grisées et effacées */
+.liste li.st-abandonne {
+  opacity: 0.5;
+  filter: grayscale(1);
+  box-shadow: none;
+  transition: opacity 0.2s;
+}
+.liste li.st-abandonne:hover {
+  opacity: 0.85;
+}
   
 </style>
   

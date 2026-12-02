@@ -76,6 +76,14 @@ body::before {
   .recherche input { flex: 1 1 100%; }
   .recherche select { flex: 1 1 0; max-width: none; margin-top: 0; }
 }
+
+  /* Couleurs douces selon le statut */
+.liste li { border-left: 5px solid transparent; }
+.liste li.st-oui        { background: #eaf6ec !important; border-left-color: #8fcf9a; }
+.liste li.st-non        { background: #fbeaea !important; border-left-color: #e29a9a; }
+.liste li.st-en-cours   { background: #fdf0e3 !important; border-left-color: #f2b98a; }
+.liste li.st-en-attente { background: #eaf1fb !important; border-left-color: #8fb2e6; }
+.liste li.st-abandonne  { background: #f1f1f1 !important; border-left-color: #c2c2c2; }
   
 </style>
   
@@ -153,7 +161,25 @@ function toucheCase(ta) {
   var n = v.charAt(d) === '\u2610' ? '\u2611' : '\u2610';
   majTexte(ta, v.slice(0, d) + n + v.slice(d + 1), d + 2, d + 2);
 }
-    
+
+    function colorer() {
+      var STAT = {
+        'oui': 'st-oui', 'non': 'st-non', 'en cours': 'st-en-cours',
+        'en attente': 'st-en-attente', 'abandonne': 'st-abandonne'
+      };
+      document.querySelectorAll('.liste li').forEach(function(li) {
+        var cls = '';
+        li.querySelectorAll('*').forEach(function(el) {
+          if (cls || el.children.length || el.closest('.desc, .note')) return;
+          var t = el.textContent.trim().toLowerCase()
+            .normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+          if (STAT[t]) cls = STAT[t];
+        });
+        Object.keys(STAT).forEach(function(k) { li.classList.remove(STAT[k]); });
+        if (cls) li.classList.add(cls);
+      });
+    }
+                          
     function barre() {
       document.querySelectorAll('.fiche textarea').forEach(function(ta) {
         var prev = ta.previousElementSibling;
@@ -208,6 +234,8 @@ function toucheCase(ta) {
 
       // 3. Boutons de mise en forme dans la fiche
       barre();
+      // 4bis. Couleur des fiches selon le statut
+      colorer();
     });
     observer.observe(document.body, { childList: true, subtree: true });
 

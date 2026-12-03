@@ -141,8 +141,18 @@ header, .chips, .recherche, .liste, .fiche {
   box-sizing: border-box;
 }
 
-.link-auto, .desc, .note {
+/* Forcer les liens et textes longs à rester dans la carte + style du lien */
+.liste li, .liste li * {
+  max-width: 100%;
+  box-sizing: border-box;
   overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+a.link-auto {
+  color: #1d6fa5;
+  text-decoration: underline;
+  font-weight: 700;
 }
   
 </style>
@@ -368,9 +378,17 @@ function toucheCase(ta) {
         });
       }
 
-      // 2. Mise en forme, cases et liens cliquables dans les descriptions
-      document.querySelectorAll('.desc, .note').forEach(function(el) {
+      // 2. Mise en forme, cases et liens cliquables dans toutes les zones des cartes
+      document.querySelectorAll('.liste li *').forEach(function(el) {
+        if (el.closest('a, button')) return;
+        var hasBlockChild = Array.from(el.children).some(function(c) {
+          return !['B', 'I', 'U', 'S', 'A', 'SPAN', 'BR'].includes(c.tagName);
+        });
+        if (hasBlockChild) return;
+
         var t = el.textContent;
+        if (!el.matches('.desc, .note') && !/https?:\/\//.test(t) && !/[\u2610\u2611] /.test(t)) return;
+
         if (/[\u2610\u2611] /.test(t)) el.style.webkitLineClamp = '10';
         if (el.dataset.nfOut === t) return;
         var h = rendre(t);

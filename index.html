@@ -411,6 +411,7 @@ function toucheCase(ta) {
 
     // Mémoire de la fiche ouverte pour gérer Enregistrer / Annuler / Supprimer
     var sessionFiche = null;
+    var envoisEnCours = 0;
 
     function extraireIdsPhotos(texte) {
       var ids = [];
@@ -601,7 +602,7 @@ function toucheCase(ta) {
         btnPhoto.textContent = '📷';
         btnPhoto.addEventListener('click', function() { fileInp.click(); });
 
-        fileInp.addEventListener('change', async function() {
+                fileInp.addEventListener('change', async function() {
           var files = Array.from(fileInp.files || []);
           if (!files.length) return;
           var fiche = ta.closest('.fiche');
@@ -609,33 +610,40 @@ function toucheCase(ta) {
 
           btnPhoto.disabled = true;
           etat.style.display = 'block';
+          envoisEnCours++;
 
-          for (var i = 0; i < files.length; i++) {
-            etat.textContent = 'Envoi photo ' + (i + 1) + '/' + files.length + ' vers Drive...';
-            try {
-              var b64 = await compresserImage(files[i], 1600, 0.82);
-              var resp = await fetch(SCRIPT_UPLOAD_URL, {
-                method: 'POST',
-                body: JSON.stringify({ titre: titre, base64: b64 })
-              });
-              var res = await resp.json();
-              if (res.ok && res.id) {
-                if (sessionFiche) sessionFiche.ajoutes.push(res.id);
-                var sep = ta.value && !ta.value.endsWith('\n') ? '\n' : '';
-                var nv = ta.value + sep + '[Photo:' + res.id + ']';
-                majTexte(ta, nv, nv.length, nv.length);
-                majGalerie(ta);
-              } else {
-                alert('Erreur Drive : ' + (res.error || 'inconnue'));
+          try {
+            for (var i = 0; i < files.length; i++) {
+              if (!ta.isConnected) break;
+              etat.textContent = 'Envoi photo ' + (i + 1) + '/' + files.length + ' vers Drive... (attends avant d\'enregistrer)';
+              try {
+                var b64 = await compresserImage(files[i], 1600, 0.82);
+                var resp = await fetch(SCRIPT_UPLOAD_URL, {
+                  method: 'POST',
+                  body: JSON.stringify({ titre: titre, base64: b64 })
+                });
+                var res = await resp.json();
+                if (res.ok && res.id) {
+                  // Fiche fermée entre-temps : la photo ne servirait à rien
+                  if (!ta.isConnected) { supprimerDuDrive([res.id]); break; }
+                  if (sessionFiche) sessionFiche.ajoutes.push(res.id);
+                  var sep = ta.value && !ta.value.endsWith('\n') ? '\n' : '';
+                  var nv = ta.value + sep + '[Photo:' + res.id + ']';
+                  majTexte(ta, nv, nv.length, nv.length);
+                  majGalerie(ta);
+                } else {
+                  alert('Erreur Drive : ' + (res.error || 'inconnue'));
+                }
+              } catch (err) {
+                alert('Impossible d\'envoyer la photo : ' + err.message);
               }
-            } catch (err) {
-              alert('Impossible d\'envoyer la photo : ' + err.message);
             }
+          } finally {
+            envoisEnCours--;
+            etat.style.display = 'none';
+            btnPhoto.disabled = false;
+            fileInp.value = '';
           }
-
-          etat.style.display = 'none';
-          btnPhoto.disabled = false;
-          fileInp.value = '';
         });
 
         bar.appendChild(btnPhoto);
@@ -821,6 +829,13 @@ function toucheCase(ta) {
       var btn = e.target.closest && e.target.closest('.fiche button');
       if (!btn || btn.classList.contains('nf-photo-del')) return;
       var txt = (btn.textContent || '').trim().toLowerCase();
+
+      if (txt === 'enregistrer' && envoisEnCours > 0) {
+        e.preventDefault();
+        e.stopPropagation();
+        alert('Une photo est encore en cours d\'envoi. Attends la fin de l\'envoi, puis clique sur Enregistrer.');
+        return;
+      }
 
       if (txt === 'enregistrer') {
         var actuels = idsDeLaFiche(document.querySelector('.fiche'));

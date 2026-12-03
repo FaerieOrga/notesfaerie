@@ -154,6 +154,25 @@ a.link-auto {
   text-decoration: underline;
   font-weight: 700;
 }
+
+/* Verrouiller le scroll horizontal à l'intérieur des fiches ouvertes */
+.fiche,
+.fiche * {
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.fiche {
+  width: 100%;
+  overflow-x: hidden !important;
+  overscroll-behavior-x: none;
+  touch-action: pan-y;
+}
+
+/* Permettre à la barre de mise en forme (G I S B) de passer à la ligne sur petit écran */
+.nf-barre {
+  flex-wrap: wrap;
+}
   
 </style>
   

@@ -299,6 +299,48 @@ a.link-auto {
   text-decoration: none;
 }
 
+  /* Filtre par statut */
+.nf-filtres { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 0; }
+.nf-filtres button {
+  border: 1px solid rgba(27, 38, 32, 0.25);
+  background: rgba(255, 255, 255, 0.85);
+  color: #1b2620;
+  border-radius: 999px;
+  padding: 4px 12px;
+  font-size: 14px;
+  min-height: 32px;
+  cursor: pointer;
+}
+.nf-filtres button.actif {
+  background: #38bdf8;
+  border-color: #38bdf8;
+  color: #fff;
+  font-weight: 700;
+}
+.liste li.nf-cache { display: none !important; }
+
+/* Pastille en haut à droite : photos et/ou à relancer */
+.liste li.nf-relance,
+.liste li[data-nf-photos] { position: relative; }
+.liste li.nf-relance::after,
+.liste li[data-nf-photos]::after {
+  position: absolute;
+  top: 8px;
+  right: 12px;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.85);
+  color: #1b2620;
+  pointer-events: none;
+}
+.liste li[data-nf-photos]::after { content: "📷 " attr(data-nf-photos); }
+.liste li.nf-relance::after { content: "⏰ À relancer"; color: #b45f06; }
+.liste li.nf-relance[data-nf-photos]::after {
+  content: "📷 " attr(data-nf-photos) "  ·  ⏰ À relancer";
+}
+
 </style>
   
 <script>
@@ -377,6 +419,67 @@ function toucheCase(ta) {
   var n = v.charAt(d) === '\u2610' ? '\u2611' : '\u2610';
   majTexte(ta, v.slice(0, d) + n + v.slice(d + 1), d + 2, d + 2);
 }
+
+        var filtreStatut = '';
+    var JOURS_RELANCE = 21;
+
+    function barreFiltres() {
+      var rech = document.querySelector('.recherche');
+      if (!rech || document.querySelector('.nf-filtres')) return;
+      var bar = document.createElement('div');
+      bar.className = 'nf-filtres';
+      [['', 'Tous'], ['st-en-cours', 'En cours'], ['st-en-attente', 'En attente'],
+       ['st-oui', 'Oui'], ['st-non', 'Non'], ['st-abandonne', 'Abandonné']].forEach(function(f) {
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = f[1];
+        b.dataset.filtre = f[0];
+        b.addEventListener('click', function() {
+          filtreStatut = f[0];
+          appliquerFiltre();
+        });
+        bar.appendChild(b);
+      });
+      rech.after(bar);
+    }
+
+    function appliquerFiltre() {
+      document.querySelectorAll('.nf-filtres button').forEach(function(b) {
+        b.classList.toggle('actif', b.dataset.filtre === filtreStatut);
+      });
+      document.querySelectorAll('.liste li').forEach(function(li) {
+        li.classList.toggle('nf-cache', !!filtreStatut && !li.classList.contains(filtreStatut));
+      });
+    }
+
+    function relances() {
+      document.querySelectorAll('.liste li').forEach(function(li) {
+        var vieux = false;
+        if (li.classList.contains('st-en-cours') || li.classList.contains('st-en-attente')) {
+          var els = li.querySelectorAll('*');
+          for (var i = 0; i < els.length; i++) {
+            if (els[i].children.length) continue;
+            var m = els[i].textContent.trim().match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+            if (m) {
+              var jours = (Date.now() - new Date(+m[3], +m[2] - 1, +m[1]).getTime()) / 86400000;
+              if (jours > JOURS_RELANCE) vieux = true;
+              break;
+            }
+          }
+        }
+        li.classList.toggle('nf-relance', vieux);
+      });
+    }
+
+    function badgesPhotos() {
+      document.querySelectorAll('.liste li').forEach(function(li) {
+        var n = 0;
+        li.querySelectorAll('[data-nf-ph]').forEach(function(el) {
+          n += parseInt(el.dataset.nfPh, 10) || 0;
+        });
+        if (n) li.dataset.nfPhotos = n; else delete li.dataset.nfPhotos;
+      });
+    }
 
     function colorer() {
       var STAT = {
@@ -759,6 +862,9 @@ function toucheCase(ta) {
         if (hasBlockChild) return;
 
         var t = el.textContent;
+                var nbPh = (t.match(/\[(?:📷|Photo):[a-zA-Z0-9_-]+\]/g) || []).length;
+        if (nbPh) el.dataset.nfPh = nbPh;
+        else if (el.dataset.nfOut !== t) delete el.dataset.nfPh;
         if (!el.matches('.desc, .note') && !/https?:\/\//.test(t) && !/[\u2610\u2611] /.test(t) && !/\[(?:📷|Photo):[a-zA-Z0-9_-]+\]/.test(t)) return;
 
         if (/[\u2610\u2611] /.test(t)) el.style.webkitLineClamp = '10';
@@ -776,6 +882,10 @@ function toucheCase(ta) {
       // 4bis. Couleur des fiches selon le statut
       colorer();
       croix();
+      relances();
+      badgesPhotos();
+      barreFiltres();
+      appliquerFiltre();
     });
     observer.observe(document.body, { childList: true, subtree: true });
 

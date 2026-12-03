@@ -117,6 +117,33 @@ body::before {
   box-shadow: 0 4px 12px rgba(27, 38, 32, 0.25);
   transform: translateY(-1px);
 }
+
+  /* Verrouiller le scroll horizontal (effet appli mobile fixe) */
+html, body, #root {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: hidden;
+  overflow-x: clip;
+  overscroll-behavior-x: none;
+}
+
+  /* Empêcher les champs, menus déroulants et liens longs d'élargir la page */
+header, .chips, .recherche, .liste, .fiche {
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.fiche select,
+.fiche input:not([type="checkbox"]):not([type="radio"]),
+.fiche textarea {
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.link-auto, .desc, .note {
+  overflow-wrap: anywhere;
+}
   
 </style>
   

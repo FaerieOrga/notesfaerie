@@ -120,8 +120,6 @@ body::before {
 
   /* Verrouiller le scroll horizontal (effet appli mobile fixe) */
 html, body, #root {
-  width: 100%;
-  max-width: 100%;
   overflow-x: hidden;
   overflow-x: clip;
   overscroll-behavior-x: none;
@@ -258,15 +256,6 @@ a.link-auto {
   overflow-x: hidden !important;
   overscroll-behavior-x: none;
   touch-action: pan-y;
-}
-
-  /* Fiche ouverte : centrée, largeur raisonnable sur ordinateur */
-@media (min-width: 700px) {
-  .fiche {
-    max-width: 720px !important;
-    margin-left: auto !important;
-    margin-right: auto !important;
-  }
 }
 
 </style>
@@ -472,7 +461,7 @@ function toucheCase(ta) {
         del.addEventListener('click', function(e) {
           e.preventDefault();
           // Retirer le code de la zone de texte
-          var nv = ta.value.replace(new RegExp('\\n?\\[📷:' + id + '\\]'), '');
+          var nv = ta.value.replace(new RegExp('\\n?\\[(?:📷|Photo):' + id + '\\]'), '');
           majTexte(ta, nv, nv.length, nv.length);
           majGalerie(ta);
 

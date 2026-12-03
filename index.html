@@ -532,14 +532,20 @@ function toucheCase(ta) {
       });
     }
 
-    function surveillerFermetureFiche() {
+        function surveillerFermetureFiche() {
       var fiche = document.querySelector('.fiche');
-      // Quand la fiche vient de se fermer : si on n'a ni enregistré ni supprimé (donc Annuler / Croix)
       if (!fiche && sessionFiche) {
-        if (!sessionFiche.actionFaite && sessionFiche.ajoutes.length) {
-          supprimerDuDrive(sessionFiche.ajoutes);
-        }
+        var s = sessionFiche;
         sessionFiche = null;
+        if (s.supprClic && Date.now() - s.supprClic < 30000) {
+          // Fiche supprimée : toutes ses photos partent à la corbeille
+          var tout = s.initiaux.slice();
+          s.ajoutes.forEach(function(id) { if (tout.indexOf(id) === -1) tout.push(id); });
+          supprimerDuDrive(tout);
+        } else if (!s.actionFaite && s.ajoutes.length) {
+          // Fermée sans enregistrer : on jette les photos ajoutées
+          supprimerDuDrive(s.ajoutes);
+        }
       }
     }
 
@@ -804,6 +810,31 @@ function toucheCase(ta) {
     document.addEventListener('keydown', function(e) {
       if (e.key === 'Escape') fermerZoom();
     });
+
+    // 6. Gestion Drive : Enregistrer et Supprimer la fiche
+    document.addEventListener('click', function(e) {
+      if (!sessionFiche) return;
+      // Un clic dans un champ annule un « Supprimer » abandonné (confirmation refusée)
+      if (e.target.closest && e.target.closest('textarea, input, select')) {
+        sessionFiche.supprClic = 0;
+      }
+      var btn = e.target.closest && e.target.closest('.fiche button');
+      if (!btn || btn.classList.contains('nf-photo-del')) return;
+      var txt = (btn.textContent || '').trim().toLowerCase();
+
+      if (txt === 'enregistrer') {
+        var actuels = idsDeLaFiche(document.querySelector('.fiche'));
+        var retirees = sessionFiche.initiaux.filter(function(id) {
+          return actuels.indexOf(id) === -1;
+        });
+        if (retirees.length) supprimerDuDrive(retirees);
+        sessionFiche.actionFaite = true;
+      }
+
+      if (txt.indexOf('supprimer') !== -1 || txt.indexOf('effacer') !== -1) {
+        sessionFiche.supprClic = Date.now();
+      }
+    }, true);
     
     // 4. Un clic sur un lien l'ouvre sans ouvrir la fiche de la note
     document.addEventListener('click', function(e) {

@@ -127,12 +127,6 @@ html, body, #root {
   overscroll-behavior-x: none;
 }
 
-  /* Empêcher les champs, menus déroulants et liens longs d'élargir la page */
-header, .chips, .recherche, .liste, .fiche {
-  max-width: 100%;
-  box-sizing: border-box;
-}
-
 .fiche select,
 .fiche input:not([type="checkbox"]):not([type="radio"]),
 .fiche textarea {
@@ -160,13 +154,6 @@ a.link-auto {
 .fiche * {
   max-width: 100%;
   box-sizing: border-box;
-}
-
-.fiche {
-  width: 100%;
-  overflow-x: hidden !important;
-  overscroll-behavior-x: none;
-  touch-action: pan-y;
 }
 
 /* Permettre à la barre de mise en forme (G I S B) de passer à la ligne sur petit écran */

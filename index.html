@@ -173,6 +173,51 @@ a.link-auto {
 .nf-barre {
   flex-wrap: wrap;
 }
+
+  /* Galerie photos uniquement dans la fiche */
+.nf-galerie {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+  gap: 10px;
+  margin-top: 10px;
+}
+.nf-photo-item {
+  position: relative;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid rgba(0,0,0,0.15);
+  aspect-ratio: 1 / 1;
+  background: #f3f3f3;
+}
+.nf-photo-item img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.nf-photo-del {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 26px !important;
+  height: 26px !important;
+  min-width: 26px !important;
+  min-height: 26px !important;
+  padding: 0 !important;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.65) !important;
+  color: #fff !important;
+  border: 0 !important;
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+}
+.nf-upload-etat {
+  font-size: 13px;
+  color: #1d6fa5;
+  margin-top: 6px;
+  font-weight: 700;
+}
   
 </style>
   
@@ -197,7 +242,8 @@ a.link-auto {
       return l.indexOf('\u2611 ') === 0 ? '<span class="nf-fait">' + h + '</span>' : h;
     }
     function rendre(texte) {
-      return texte.split('\n').map(rendreLigne).join('\n');
+      var propre = texte.replace(/\n?\[📷:[a-zA-Z0-9_-]+\]/g, '');
+      return propre.split('\n').map(rendreLigne).join('\n');
     }
 
     // --- Édition dans la fiche ---
@@ -280,10 +326,100 @@ function toucheCase(ta) {
       });
     }
                           
+   var SCRIPT_UPLOAD_URL = "https://script.google.com/macros/s/AKfycbxVrkV2uDCzD4WBWieaOwrt5GevKOB2PLKMGJ1OQlgx9Kt6YzYBmbsjbp2MwDIFampkwQ/exec";
+
+    function trouverTitreFiche(fiche, ta) {
+      var inputs = Array.from(fiche.querySelectorAll('input'));
+      for (var i = 0; i < inputs.length; i++) {
+        var inp = inputs[i];
+        if (inp.type === 'file' || inp.type === 'date' || inp.type === 'checkbox') continue;
+        // Le champ situé avant la zone de texte est le titre de la fiche
+        if (inp.compareDocumentPosition(ta) & Node.DOCUMENT_POSITION_FOLLOWING) {
+          if (inp.value && inp.value.trim()) return inp.value.trim();
+        }
+      }
+      var h = fiche.querySelector('h2, h3');
+      return (h && h.textContent.trim()) ? h.textContent.trim() : 'Fiche sans titre';
+    }
+
+    function compresserImage(file, maxDim, qualite) {
+      return new Promise(function(resolve, reject) {
+        var reader = new FileReader();
+        reader.onload = function(ev) {
+          var img = new Image();
+          img.onload = function() {
+            var w = img.width, h = img.height;
+            if (w > maxDim || h > maxDim) {
+              if (w > h) { h = Math.round(h * maxDim / w); w = maxDim; }
+              else { w = Math.round(w * maxDim / h); h = maxDim; }
+            }
+            var canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+            var dataUrl = canvas.toDataURL('image/jpeg', qualite);
+            resolve(dataUrl.split(',')[1]);
+          };
+          img.onerror = reject;
+          img.src = ev.target.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function majGalerie(ta) {
+      var gal = ta.parentElement.querySelector('.nf-galerie');
+      if (!gal) {
+        gal = document.createElement('div');
+        gal.className = 'nf-galerie';
+        ta.after(gal);
+      }
+      var ids = [];
+      ta.value.replace(/\[📷:([a-zA-Z0-9_-]+)\]/g, function(_, id) { ids.push(id); });
+      var cle = ids.join(',');
+      if (gal.dataset.ids === cle) return;
+      gal.dataset.ids = cle;
+      gal.innerHTML = '';
+
+      ids.forEach(function(id) {
+        var item = document.createElement('div');
+        item.className = 'nf-photo-item';
+
+        var lien = document.createElement('a');
+        lien.href = 'https://drive.google.com/file/d/' + id + '/view';
+        lien.target = '_blank';
+        lien.rel = 'noopener';
+
+        var img = document.createElement('img');
+        img.src = 'https://drive.google.com/thumbnail?id=' + id + '&sz=w800';
+        img.alt = 'Photo de la fiche';
+        lien.appendChild(img);
+
+        var del = document.createElement('button');
+        del.type = 'button';
+        del.className = 'nf-photo-del';
+        del.textContent = '\u2715';
+        del.title = 'Retirer de la fiche';
+        del.addEventListener('click', function(e) {
+          e.preventDefault();
+          var nv = ta.value.replace(new RegExp('\\n?\\[📷:' + id + '\\]'), '');
+          majTexte(ta, nv, nv.length, nv.length);
+          majGalerie(ta);
+        });
+
+        item.appendChild(lien);
+        item.appendChild(del);
+        gal.appendChild(item);
+      });
+    }
+
     function barre() {
       document.querySelectorAll('.fiche textarea').forEach(function(ta) {
+        majGalerie(ta);
         var prev = ta.previousElementSibling;
         if (prev && prev.classList.contains('nf-barre')) return;
+
         var bar = document.createElement('div');
         bar.className = 'nf-barre';
         [['<b>G</b>', '**', 'Gras'], ['<i>I</i>', '*', 'Italique'],
@@ -297,9 +433,67 @@ function toucheCase(ta) {
           btn.addEventListener('click', function() { d[1] ? entourer(ta, d[1]) : cases(ta); });
           bar.appendChild(btn);
         });
+
+        // Sélecteur de photo caché + bouton 📷
+        var fileInp = document.createElement('input');
+        fileInp.type = 'file';
+        fileInp.accept = 'image/*';
+        fileInp.multiple = true;
+        fileInp.style.display = 'none';
+
+        var etat = document.createElement('div');
+        etat.className = 'nf-upload-etat';
+        etat.style.display = 'none';
+
+        var btnPhoto = document.createElement('button');
+        btnPhoto.type = 'button';
+        btnPhoto.title = 'Ajouter une photo';
+        btnPhoto.textContent = '📷';
+        btnPhoto.addEventListener('click', function() { fileInp.click(); });
+
+        fileInp.addEventListener('change', async function() {
+          var files = Array.from(fileInp.files || []);
+          if (!files.length) return;
+          var fiche = ta.closest('.fiche');
+          var titre = trouverTitreFiche(fiche, ta);
+
+          btnPhoto.disabled = true;
+          etat.style.display = 'block';
+
+          for (var i = 0; i < files.length; i++) {
+            etat.textContent = 'Envoi de la photo ' + (i + 1) + '/' + files.length + ' vers Drive...';
+            try {
+              var b64 = await compresserImage(files[i], 1600, 0.82);
+              var resp = await fetch(SCRIPT_UPLOAD_URL, {
+                method: 'POST',
+                body: JSON.stringify({ titre: titre, base64: b64 })
+              });
+              var res = await resp.json();
+              if (res.ok && res.id) {
+                var sep = ta.value && !ta.value.endsWith('\n') ? '\n' : '';
+                var nv = ta.value + sep + '[📷:' + res.id + ']';
+                majTexte(ta, nv, nv.length, nv.length);
+                majGalerie(ta);
+              } else {
+                alert('Erreur Drive : ' + (res.error || 'inconnue'));
+              }
+            } catch (err) {
+              alert('Impossible d\'envoyer la photo : ' + err.message);
+            }
+          }
+
+          etat.style.display = 'none';
+          btnPhoto.disabled = false;
+          fileInp.value = '';
+        });
+
+        bar.appendChild(btnPhoto);
+        bar.appendChild(fileInp);
         ta.before(bar);
+        ta.after(etat);
         ta.addEventListener('keydown', entree);
         ta.addEventListener('click', function() { toucheCase(ta); });
+        ta.addEventListener('input', function() { majGalerie(ta); });
       });
     }
 
@@ -397,7 +591,7 @@ function toucheCase(ta) {
         });
       }
 
-      // 2. Mise en forme, cases et liens cliquables dans toutes les zones des cartes
+      // 2. Mise en forme et masquage des photos dans la vue générale
       document.querySelectorAll('.liste li *').forEach(function(el) {
         if (el.closest('a, button')) return;
         var hasBlockChild = Array.from(el.children).some(function(c) {
@@ -406,13 +600,14 @@ function toucheCase(ta) {
         if (hasBlockChild) return;
 
         var t = el.textContent;
-        if (!el.matches('.desc, .note') && !/https?:\/\//.test(t) && !/[\u2610\u2611] /.test(t)) return;
+        if (!el.matches('.desc, .note') && !/https?:\/\//.test(t) && !/[\u2610\u2611] /.test(t) && !/\[📷:[a-zA-Z0-9_-]+\]/.test(t)) return;
 
         if (/[\u2610\u2611] /.test(t)) el.style.webkitLineClamp = '10';
         if (el.dataset.nfOut === t) return;
         var h = rendre(t);
         if (h === esc(t)) return;
         el.innerHTML = h;
+        el.style.display = h.trim() === '' ? 'none' : '';
         el.dataset.nfOut = el.textContent;
       });
 

@@ -250,6 +250,22 @@ a.link-auto {
   margin-top: 6px;
   font-weight: 700;
 }
+
+/* Uniquement sur téléphone : empêcher les débordements sans toucher à l'ordinateur */
+@media (max-width: 720px) {
+  header, .chips, .recherche, .liste, .fiche {
+    max-width: 100vw;
+    box-sizing: border-box;
+  }
+}
+
+.fiche {
+  overflow-x: hidden !important;
+  overscroll-behavior-x: none;
+  touch-action: pan-y;
+}
+
+</style>
   
 </style>
   

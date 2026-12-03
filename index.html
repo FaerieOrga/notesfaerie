@@ -258,6 +258,47 @@ a.link-auto {
   touch-action: pan-y;
 }
 
+  /* Agrandissement d'une photo */
+.nf-zoom {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  background: rgba(10, 20, 20, 0.88);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  cursor: zoom-out;
+}
+.nf-zoom img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  border-radius: 8px;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.5);
+}
+.nf-zoom-fermer {
+  position: absolute;
+  top: 14px;
+  right: 18px;
+  color: #fff;
+  font-size: 30px;
+  line-height: 1;
+}
+.nf-zoom-drive {
+  position: absolute;
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(255, 255, 255, 0.92);
+  color: #1b2620;
+  padding: 8px 14px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
 </style>
   
 <script>
@@ -722,6 +763,35 @@ function toucheCase(ta) {
         e.stopPropagation();
       }
     }, true);
+
+        // 7. Clic sur une photo de la fiche : agrandissement sur la page
+    function fermerZoom() {
+      var z = document.querySelector('.nf-zoom');
+      if (z) z.remove();
+    }
+    document.addEventListener('click', function(e) {
+      var lien = e.target.closest && e.target.closest('.nf-photo-item a');
+      if (!lien) return;
+      e.preventDefault();
+      e.stopPropagation();
+      var m = lien.href.match(/\/d\/([a-zA-Z0-9_-]+)/);
+      if (!m) return;
+      fermerZoom();
+      var zoom = document.createElement('div');
+      zoom.className = 'nf-zoom';
+      zoom.innerHTML =
+        '<span class="nf-zoom-fermer">\u2715</span>' +
+        '<img src="https://drive.google.com/thumbnail?id=' + m[1] + '&sz=w1600" alt="Photo agrandie">' +
+        '<a class="nf-zoom-drive" href="' + lien.href + '" target="_blank" rel="noopener">Ouvrir dans Drive</a>';
+      zoom.addEventListener('click', function(ev) {
+        if (ev.target.closest('.nf-zoom-drive')) return;
+        fermerZoom();
+      });
+      document.body.appendChild(zoom);
+    }, true);
+    document.addEventListener('keydown', function(e) {
+      if (e.key === 'Escape') fermerZoom();
+    });
     
     // 4. Un clic sur un lien l'ouvre sans ouvrir la fiche de la note
     document.addEventListener('click', function(e) {

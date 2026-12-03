@@ -150,9 +150,11 @@ a.link-auto {
 }
 
 /* Verrouiller le scroll horizontal à l'intérieur des fiches ouvertes */
-.fiche,
 .fiche * {
   max-width: 100%;
+  box-sizing: border-box;
+}
+.fiche {
   box-sizing: border-box;
 }
 
@@ -258,6 +260,15 @@ a.link-auto {
   touch-action: pan-y;
 }
 
+  /* Fiche ouverte : centrée, largeur raisonnable sur ordinateur */
+@media (min-width: 700px) {
+  .fiche {
+    max-width: 720px !important;
+    margin-left: auto !important;
+    margin-right: auto !important;
+  }
+}
+
 </style>
   
 <script>
@@ -282,7 +293,7 @@ a.link-auto {
     }
     
    function rendre(texte) {
-      var propre = texte.replace(/\n?\[📷:[a-zA-Z0-9_-]+\]/g, '');
+      var propre = texte.replace(/\n?\[(?:📷|Photo):[a-zA-Z0-9_-]+\]/g, '');
       return propre.split('\n').map(rendreLigne).join('\n');
     }
 
@@ -373,7 +384,7 @@ function toucheCase(ta) {
 
     function extraireIdsPhotos(texte) {
       var ids = [];
-      (texte || '').replace(/\[📷:([a-zA-Z0-9_-]+)\]/g, function(_, id) {
+      (texte || '').replace(/\[(?:📷|Photo):([a-zA-Z0-9_-]+)\]/g, function(_, id) {
         if (ids.indexOf(id) === -1) ids.push(id);
       });
       return ids;
@@ -563,7 +574,7 @@ function toucheCase(ta) {
               if (res.ok && res.id) {
                 if (sessionFiche) sessionFiche.ajoutes.push(res.id);
                 var sep = ta.value && !ta.value.endsWith('\n') ? '\n' : '';
-                var nv = ta.value + sep + '[📷:' + res.id + ']';
+                var nv = ta.value + sep + '[Photo:' + res.id + ']';
                 majTexte(ta, nv, nv.length, nv.length);
                 majGalerie(ta);
               } else {
@@ -692,7 +703,7 @@ function toucheCase(ta) {
         if (hasBlockChild) return;
 
         var t = el.textContent;
-        if (!el.matches('.desc, .note') && !/https?:\/\//.test(t) && !/[\u2610\u2611] /.test(t) && !/\[📷:[a-zA-Z0-9_-]+\]/.test(t)) return;
+        if (!el.matches('.desc, .note') && !/https?:\/\//.test(t) && !/[\u2610\u2611] /.test(t) && !/\[(?:📷|Photo):[a-zA-Z0-9_-]+\]/.test(t)) return;
 
         if (/[\u2610\u2611] /.test(t)) el.style.webkitLineClamp = '10';
         if (el.dataset.nfOut === t) return;

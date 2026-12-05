@@ -861,8 +861,29 @@ function toucheCase(ta) {
       }
 
       // 2. Mise en forme et masquage des photos dans la vue générale
+      document.querySelectorAll('.liste li').forEach(function(li) {
+        var matchesLi = (li.textContent || '').match(/\[(?:📷|Photo):[a-zA-Z0-9_-]+\]/g) || [];
+        li.querySelectorAll('input').forEach(function(inp) {
+          var mInp = (inp.value || '').match(/\[(?:📷|Photo):[a-zA-Z0-9_-]+\]/g) || [];
+          matchesLi = matchesLi.concat(mInp);
+          if (mInp.length) {
+            var valPropre = inp.value.replace(/\s*\[(?:📷|Photo):[a-zA-Z0-9_-]+\]/g, '').trim();
+            if (valPropre !== inp.value) {
+              inp.value = valPropre;
+            }
+          }
+        });
+        if (matchesLi.length) {
+          var prevMax = parseInt(li.dataset.nfPhMax || '0', 10) || 0;
+          if (matchesLi.length > prevMax) {
+            li.dataset.nfPhMax = matchesLi.length;
+            li.dataset.nfPhotos = matchesLi.length;
+          }
+        }
+      });
+
       document.querySelectorAll('.liste li *').forEach(function(el) {
-        if (el.closest('a, button')) return;
+        if (el.tagName === 'INPUT' || el.closest('a, button')) return;
         var hasBlockChild = Array.from(el.children).some(function(c) {
           return !['B', 'I', 'U', 'S', 'A', 'SPAN', 'BR'].includes(c.tagName);
         });
@@ -874,11 +895,7 @@ function toucheCase(ta) {
           el.textContent = tSansPhoto;
           t = tSansPhoto;
         }
-        var matches = t.match(/\[(?:📷|Photo):[a-zA-Z0-9_-]+\]/g);
-        if (matches && matches.length) {
-          el.dataset.nfPhCount = matches.length;
-        }
-        if (!el.matches('.desc, .note') && !/https?:\/\//.test(t) && !/[\u2610\u2611] /.test(t) && !/\[(?:📷|Photo):[a-zA-Z0-9_-]+\]/.test(t)) return;
+        if (!el.matches('.desc, .note') && !/https?:\/\//.test(t) && !/[\u2610\u2611] /.test(t)) return;
 
         if (/[\u2610\u2611] /.test(t)) el.style.webkitLineClamp = '10';
         if (el.dataset.nfOut === t) return;

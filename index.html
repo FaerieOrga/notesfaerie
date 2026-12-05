@@ -958,6 +958,15 @@ function toucheCase(ta) {
           return actuels.indexOf(id) === -1;
         });
         if (retirees.length) supprimerDuDrive(retirees);
+
+        var ficheOuverte = document.querySelector('.fiche');
+        if (ficheOuverte) {
+          var titreFiche = (ficheOuverte.querySelector('h2, h3') || {}).textContent || '';
+          var cle = titreFiche.trim().slice(0, 60);
+          if (cle) delete memPhotosCartes[cle];
+        }
+        setTimeout(badgesPhotos, 500);
+
         sessionFiche.actionFaite = true;
       }
     

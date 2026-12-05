@@ -433,6 +433,8 @@ function toucheCase(ta) {
       });
     }
 
+    var memPhotosCartes = {};
+
     function badgesPhotos() {
       document.querySelectorAll('.liste li').forEach(function(li) {
         var texteComplet = li.textContent || '';
@@ -441,8 +443,19 @@ function toucheCase(ta) {
         });
         var matches = texteComplet.match(/\[(?:📷|Photo):[a-zA-Z0-9_-]+\]/g);
         var n = matches ? matches.length : 0;
+
+        // Identifiant stable de la carte (titre / première ligne visible)
+        var cleCarte = (li.querySelector('h2, h3, strong, .titre') || li).textContent
+          .replace(/\[(?:📷|Photo):[a-zA-Z0-9_-]+\]/g, '')
+          .trim()
+          .slice(0, 80);
+
         if (n > 0) {
+          if (cleCarte) memPhotosCartes[cleCarte] = n;
           li.dataset.nfPhotos = n;
+        } else if (cleCarte && memPhotosCartes[cleCarte]) {
+          // Le texte a peut-être déjà été nettoyé par le TreeWalker : on garde la mémoire
+          li.dataset.nfPhotos = memPhotosCartes[cleCarte];
         } else {
           delete li.dataset.nfPhotos;
         }
@@ -880,7 +893,7 @@ function toucheCase(ta) {
       appliquerFiltre();
     });
     observer.observe(document.body, { childList: true, subtree: true });
-
+    
     // 5. Un clic à côté d'une fiche ouverte ne la ferme plus
     document.addEventListener('click', function(e) {
       var fiche = document.querySelector('.fiche');

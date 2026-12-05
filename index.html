@@ -433,7 +433,7 @@ function toucheCase(ta) {
       });
     }
 
-    var memPhotosCartes = {};
+   var memPhotosCartes = {};
 
     function badgesPhotos() {
       document.querySelectorAll('.liste li').forEach(function(li) {
@@ -444,18 +444,18 @@ function toucheCase(ta) {
         var matches = texteComplet.match(/\[(?:📷|Photo):[a-zA-Z0-9_-]+\]/g);
         var n = matches ? matches.length : 0;
 
-        // Identifiant stable de la carte (titre / première ligne visible)
-        var cleCarte = (li.querySelector('h2, h3, strong, .titre') || li).textContent
+        var titreEl = li.querySelector('h2, h3, strong, .titre');
+        var cleCarte = (titreEl ? titreEl.textContent : (li.textContent || '').split('\n')[0])
           .replace(/\[(?:📷|Photo):[a-zA-Z0-9_-]+\]/g, '')
           .trim()
-          .slice(0, 80);
+          .slice(0, 60);
 
-        if (n > 0) {
-          if (cleCarte) memPhotosCartes[cleCarte] = n;
-          li.dataset.nfPhotos = n;
-        } else if (cleCarte && memPhotosCartes[cleCarte]) {
-          // Le texte a peut-être déjà été nettoyé par le TreeWalker : on garde la mémoire
-          li.dataset.nfPhotos = memPhotosCartes[cleCarte];
+        var precedent = (cleCarte && memPhotosCartes[cleCarte]) ? memPhotosCartes[cleCarte] : 0;
+        var total = Math.max(n, precedent);
+
+        if (total > 0) {
+          if (cleCarte) memPhotosCartes[cleCarte] = total;
+          li.dataset.nfPhotos = total;
         } else {
           delete li.dataset.nfPhotos;
         }

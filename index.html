@@ -934,7 +934,7 @@ function toucheCase(ta) {
       if (e.key === 'Escape') fermerZoom();
     });
 
-    // 6. Gestion Drive : Enregistrer et Supprimer la fiche
+   // 6. Gestion Drive : Enregistrer et Supprimer la fiche
     document.addEventListener('click', function(e) {
       if (!sessionFiche) return;
       // Un clic dans un champ annule un « Supprimer » abandonné (confirmation refusée)
@@ -960,11 +960,6 @@ function toucheCase(ta) {
         if (retirees.length) supprimerDuDrive(retirees);
         sessionFiche.actionFaite = true;
       }
-
-      if (txt.indexOf('supprimer') !== -1 || txt.indexOf('effacer') !== -1) {
-        sessionFiche.supprClic = Date.now();
-      }
-    }, true);
     
     // 4. Un clic sur un lien l'ouvre sans ouvrir la fiche de la note
     document.addEventListener('click', function(e) {

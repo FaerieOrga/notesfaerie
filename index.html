@@ -868,6 +868,15 @@ function toucheCase(ta) {
       croix();
       relances();
       badgesPhotos();
+      document.querySelectorAll('.liste li').forEach(function(li) {
+        var w = document.createTreeWalker(li, NodeFilter.SHOW_TEXT);
+        var n;
+        while ((n = w.nextNode())) {
+          if (/\[(?:📷|Photo):[a-zA-Z0-9_-]+\]/.test(n.nodeValue)) {
+            n.nodeValue = n.nodeValue.replace(/\s*\[(?:📷|Photo):[a-zA-Z0-9_-]+\]/g, '');
+          }
+        }
+      });
       barreFiltres();
       appliquerFiltre();
     });

@@ -473,12 +473,15 @@ function toucheCase(ta) {
 
     function badgesPhotos() {
       document.querySelectorAll('.liste li').forEach(function(li) {
-        var total = 0;
-        li.querySelectorAll('[data-nf-ph-count]').forEach(function(el) {
-          total += parseInt(el.dataset.nfPhCount, 10) || 0;
-        });
-        if (total > 0) {
-          li.dataset.nfPhotos = total;
+        var matches = (li.textContent || '').match(/\[(?:📷|Photo):[a-zA-Z0-9_-]+\]/g);
+        var n = matches ? matches.length : 0;
+        var prev = parseInt(li.dataset.nfPhMax || '0', 10) || 0;
+        if (n > prev) {
+          li.dataset.nfPhMax = n;
+          prev = n;
+        }
+        if (prev > 0) {
+          li.dataset.nfPhotos = prev;
         } else {
           delete li.dataset.nfPhotos;
         }

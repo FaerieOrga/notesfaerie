@@ -869,6 +869,11 @@ function toucheCase(ta) {
         if (hasBlockChild) return;
 
         var t = el.textContent;
+        var tSansPhoto = t.replace(/\s*\[(?:📷|Photo):[a-zA-Z0-9_-]+\]/g, '').trim();
+        if (tSansPhoto !== t) {
+          el.textContent = tSansPhoto;
+          t = tSansPhoto;
+        }
         var matches = t.match(/\[(?:📷|Photo):[a-zA-Z0-9_-]+\]/g);
         if (matches && matches.length) {
           el.dataset.nfPhCount = matches.length;

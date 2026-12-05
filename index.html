@@ -205,44 +205,6 @@ a.link-auto {
   margin-top: 6px;
   font-weight: 700;
 }
-  
-.nf-photo-item {
-  position: relative;
-  border-radius: 8px;
-  overflow: hidden;
-  border: 1px solid rgba(0,0,0,0.15);
-  aspect-ratio: 1 / 1;
-  background: #f3f3f3;
-}
-.nf-photo-item img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-}
-.nf-photo-del {
-  position: absolute;
-  top: 4px;
-  right: 4px;
-  width: 26px !important;
-  height: 26px !important;
-  min-width: 26px !important;
-  min-height: 26px !important;
-  padding: 0 !important;
-  border-radius: 50%;
-  background: rgba(0, 0, 0, 0.65) !important;
-  color: #fff !important;
-  border: 0 !important;
-  font-size: 14px;
-  line-height: 1;
-  cursor: pointer;
-}
-.nf-upload-etat {
-  font-size: 13px;
-  color: #1d6fa5;
-  margin-top: 6px;
-  font-weight: 700;
-}
 
 /* Uniquement sur téléphone : empêcher les débordements sans toucher à l'ordinateur */
 @media (max-width: 720px) {
@@ -860,7 +822,12 @@ function toucheCase(ta) {
         });
       }
 
-     // 2. Mise en forme et masquage des photos dans la vue générale
+    // 2. Mise en forme et masquage des photos dans la vue générale
+      document.querySelectorAll('.liste li input').forEach(function(inp) {
+        if (!/\[(?:📷|Photo):[a-zA-Z0-9_-]+\]/.test(inp.value || '')) return;
+        inp.value = (inp.value || '').replace(/\s*\[(?:📷|Photo):[a-zA-Z0-9_-]+\]/g, '').trim();
+      });
+
       document.querySelectorAll('.liste li *').forEach(function(el) {
         if (el.tagName === 'INPUT' || el.closest('a, button')) return;
         var hasBlockChild = Array.from(el.children).some(function(c) {
@@ -882,7 +849,7 @@ function toucheCase(ta) {
           t = nettoye;
         }
 
-        if (!el.matches('.desc, .note') && !/https?:\/\//.test(t) && !/[\u2610\u2611] /.test(t)) return;
+        if (!aPhoto && !el.matches('.desc, .note') && !/https?:\/\//.test(t) && !/[\u2610\u2611] /.test(t)) return;
 
         if (/[\u2610\u2611] /.test(t)) el.style.webkitLineClamp = '10';
         if (el.dataset.nfOut === t) return;
@@ -988,44 +955,6 @@ function toucheCase(ta) {
     }, true);
   });
 
-// 6. Gestion Drive lors du clic sur Enregistrer ou Supprimer la fiche
-    document.addEventListener('click', function(e) {
-      if (!sessionFiche) return;
-      var btn = e.target.closest && e.target.closest('.fiche button');
-      if (!btn || btn.classList.contains('nf-photo-del')) return;
-
-      var txt = (btn.textContent || '').trim().toLowerCase();
-
-      // Cas A : Clic sur "Enregistrer"
-      if (txt === 'enregistrer' || btn.type === 'submit') {
-        var actuels = idsDeLaFiche(document.querySelector('.fiche'));
-        // Si d'anciennes photos ont été retirées et qu'on valide -> les supprimer du Drive
-        var anciennesRetirees = sessionFiche.initiaux.filter(function(id) {
-          return actuels.indexOf(id) === -1;
-        });
-        if (anciennesRetirees.length) supprimerDuDrive(anciennesRetirees);
-        sessionFiche.actionFaite = true;
-      }
-
-      // Cas B : Clic sur "Supprimer" (suppression de la fiche entière)
-      if (txt.indexOf('supprimer') !== -1 || txt.indexOf('effacer') !== -1 || txt === 'oui' || txt === 'confirmer') {
-        // Si le bouton supprime la fiche (ou confirme la suppression), on met toutes ses photos à la corbeille
-        if (txt.indexOf('supprimer') !== -1 && !document.querySelector('.fiche [data-nf-del-arm]')) {
-          // On arme au cas où ton appli demande une confirmation en 2 clics
-          var f = document.querySelector('.fiche');
-          if (f) f.dataset.nfDelArm = '1';
-        }
-        // Dès que la fiche disparaît suite à "Supprimer", on supprime toutes les photos (anciennes + nouvelles)
-        setTimeout(function() {
-          if (!document.querySelector('.fiche') && sessionFiche && !sessionFiche.actionFaite) {
-            var tout = sessionFiche.initiaux.concat(sessionFiche.ajoutes);
-            supprimerDuDrive(tout);
-            sessionFiche.actionFaite = true;
-            sessionFiche = null;
-          }
-        }, 400);
-      }
-    }, true);
   
 </script>
 </body>

@@ -791,6 +791,41 @@ function toucheCase(ta) {
 
         bar.appendChild(btnPhoto);
         bar.appendChild(fileInp);
+                // Bouton Modèle : insère les lignes à remplir pour un terrain
+        var btnModele = document.createElement('button');
+        btnModele.type = 'button';
+        btnModele.title = 'Insérer le modèle de fiche terrain';
+        btnModele.textContent = '📋 Modèle';
+        btnModele.addEventListener('mousedown', function(e) { e.preventDefault(); });
+        btnModele.addEventListener('click', function() {
+          var modele = [
+            'Surface : ',
+            'Capacité : ',
+            'Prix : ',
+            'Eau / électricité : ',
+            'Sanitaires : ',
+            'Accès / parking : ',
+            'Contact : ',
+            'Date de visite : '
+          ].join('\n');
+          var sep = ta.value && !ta.value.endsWith('\n') ? '\n' : '';
+          var nv = ta.value + sep + modele;
+          majTexte(ta, nv, nv.length, nv.length);
+        });
+        bar.appendChild(btnModele);
+
+        // Bouton Carte : ouvre Google Maps sur le texte sélectionné (sinon sur le titre)
+        var btnCarte = document.createElement('button');
+        btnCarte.type = 'button';
+        btnCarte.title = 'Ouvrir dans Google Maps (sélectionne une adresse, sinon le titre est utilisé)';
+        btnCarte.textContent = '🗺️ Carte';
+        btnCarte.addEventListener('mousedown', function(e) { e.preventDefault(); });
+        btnCarte.addEventListener('click', function() {
+          var sel = ta.value.slice(ta.selectionStart, ta.selectionEnd).trim();
+          var q = sel || trouverTitreFiche(ta.closest('.fiche'), ta);
+          window.open('https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(q), '_blank', 'noopener');
+        });
+        bar.appendChild(btnCarte);
         ta.before(bar);
         ta.after(etat);
         ta.addEventListener('keydown', entree);

@@ -343,6 +343,17 @@ a.link-auto {
   border-radius: 6px;
 }
 
+  /* Indication Ctrl + V dans la zone Photo (masquée sur téléphone) */
+.nf-aide-photo {
+  align-self: center;
+  font-size: 13px;
+  font-style: italic;
+  color: #5b6b63;
+}
+@media (pointer: coarse) {
+  .nf-aide-photo { display: none; }
+}
+
 </style>
   
 <script>
@@ -1021,8 +1032,12 @@ function toucheCase(ta) {
           }
           document.addEventListener('paste', surCollage);
 
-          bar.appendChild(btnPhoto);
+                    bar.appendChild(btnPhoto);
           bar.appendChild(btnColler);
+          var aide = document.createElement('span');
+          aide.className = 'nf-aide-photo';
+          aide.textContent = 'ou Ctrl + V pour coller une capture d\'écran';
+          bar.appendChild(aide);
           bar.appendChild(fileInp);
           ch.before(bar);
           ch.after(etat);

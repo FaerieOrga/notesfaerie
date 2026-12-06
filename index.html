@@ -1,4 +1,4 @@
-<!doctype html>
+/<!doctype html>
 <html lang="fr">
 <head>
   <meta charset="UTF-8" />
@@ -317,6 +317,32 @@ a.link-auto {
   overflow: hidden !important;
 }
 
+  /* Réglage du délai de relance */
+.nf-relance-reglage {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+  font-size: 14px;
+  color: #1b2620;
+  background: rgba(255, 255, 255, 0.85);
+  border: 1px solid rgba(27, 38, 32, 0.25);
+  border-radius: 999px;
+  padding: 2px 10px;
+  min-height: 32px;
+}
+.nf-relance-reglage input {
+  width: 52px !important;
+  min-height: 0 !important;
+  height: 24px !important;
+  margin: 0 !important;
+  padding: 0 4px !important;
+  font-size: 14px !important;
+  text-align: center;
+  border: 1px solid rgba(27, 38, 32, 0.25);
+  border-radius: 6px;
+}
+
 </style>
   
 <script>
@@ -397,7 +423,8 @@ function toucheCase(ta) {
 }
 
         var filtreStatut = '';
-    var JOURS_RELANCE = 21;
+        var JOURS_RELANCE = 21;
+    try { JOURS_RELANCE = parseInt(localStorage.getItem('nfJoursRelance'), 10) || 21; } catch (e) {}
 
     function barreFiltres() {
       var rech = document.querySelector('.recherche');
@@ -416,6 +443,21 @@ function toucheCase(ta) {
         });
         bar.appendChild(b);
       });
+            var reg = document.createElement('label');
+      reg.className = 'nf-relance-reglage';
+      reg.title = 'Nombre de jours avant l\'alerte « À relancer »';
+      reg.innerHTML = '⏰ Relance après <input type="number" min="1" max="365"> j';
+      var champ = reg.querySelector('input');
+      champ.value = JOURS_RELANCE;
+      champ.addEventListener('change', function() {
+        var n = parseInt(champ.value, 10);
+        if (!n || n < 1) { champ.value = JOURS_RELANCE; return; }
+        JOURS_RELANCE = n;
+        try { localStorage.setItem('nfJoursRelance', n); } catch (e) {}
+        fetch(SCRIPT_UPLOAD_URL, { method: 'POST', body: JSON.stringify({ action: 'setConfig', joursRelance: n }) }).catch(function() {});
+        relances();
+      });
+      bar.appendChild(reg);
       rech.after(bar);
     }
 
@@ -565,6 +607,20 @@ function toucheCase(ta) {
     }
                           
    var SCRIPT_UPLOAD_URL = "https://script.google.com/macros/s/AKfycbwEHtM-C3DeOaoDJD58PkTN68DPx8eIIp9uO1UX0q1DWEzWeC8p33-Hm-Rf1FpCR2WYXQ/exec";
+
+        // Récupérer le délai de relance partagé
+    fetch(SCRIPT_UPLOAD_URL, { method: 'POST', body: JSON.stringify({ action: 'getConfig' }) })
+      .then(function(r) { return r.json(); })
+      .then(function(res) {
+        var n = parseInt(res && res.joursRelance, 10);
+        if (!n) return;
+        JOURS_RELANCE = n;
+        try { localStorage.setItem('nfJoursRelance', n); } catch (e) {}
+        var champ = document.querySelector('.nf-relance-reglage input');
+        if (champ) champ.value = n;
+        relances();
+      })
+      .catch(function() {});
 
     // Mémoire de la fiche ouverte pour gérer Enregistrer / Annuler / Supprimer
     var sessionFiche = null;

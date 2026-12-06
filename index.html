@@ -461,6 +461,65 @@ function toucheCase(ta) {
         }
       });
     }
+
+        var memPhotosCartes = {};
+
+    var liOuverte = null;
+    document.addEventListener('click', function(e) {
+      if (!e.target.closest) return;
+      if (e.target.closest('.fab')) { liOuverte = null; return; }
+      var li = e.target.closest('.liste li');
+      if (li) liOuverte = li;
+    }, true);
+
+    function badgesPhotos() {
+      var RE = /\s*\[(?:📷|Photo):[a-zA-Z0-9_-]+\]/g;
+
+      // Réafficher les champs masqués qui ont de nouveau du contenu
+      document.querySelectorAll('[data-nf-hid]').forEach(function(el) {
+        var contenu = el.tagName === 'INPUT' ? el.value : el.textContent;
+        if (contenu.trim() !== '') { el.style.display = ''; delete el.dataset.nfHid; }
+      });
+
+      document.querySelectorAll('.liste li').forEach(function(li) {
+        var fresh = 0;
+
+        // Champs (input / textarea) affichés dans la carte
+        li.querySelectorAll('input, textarea').forEach(function(ch) {
+          if (ch.type === 'file' || ch.type === 'checkbox' || ch.closest('.fiche')) return;
+          var v = ch.value || '';
+          var tr = v.match(RE);
+          if (!tr) return;
+          fresh += tr.length;
+          ch.value = v.replace(RE, '');
+          if (ch.value.trim() === '') { ch.style.display = 'none'; ch.dataset.nfHid = '1'; }
+        });
+
+        // Textes simples
+        var w = document.createTreeWalker(li, NodeFilter.SHOW_TEXT);
+        var noeuds = [], nd;
+        while ((nd = w.nextNode())) noeuds.push(nd);
+        noeuds.forEach(function(t) {
+          var p = t.parentElement;
+          if (!p || /^(TEXTAREA|SCRIPT|STYLE)$/.test(p.tagName) || p.closest('.fiche')) return;
+          var tr = t.nodeValue.match(RE);
+          if (!tr) return;
+          fresh += tr.length;
+          t.nodeValue = t.nodeValue.replace(RE, '');
+          if (p.tagName !== 'LI' && !p.children.length && p.textContent.trim() === '') {
+            p.style.display = 'none';
+            p.dataset.nfHid = '1';
+          }
+        });
+
+        var prev = parseInt(li.dataset.nfPhotos, 10) || 0;
+        var total = Math.max(prev, fresh);
+        if (total > 0) li.dataset.nfPhotos = total; else delete li.dataset.nfPhotos;
+      });
+    }
+
+    // Filet de sécurité : l'appli peut remettre un nom sans qu'on le voie venir
+    setInterval(badgesPhotos, 1500);
     
     function colorer() {
       var STAT = {
@@ -954,6 +1013,10 @@ function toucheCase(ta) {
 
       if (txt === 'enregistrer') {
         var actuels = idsDeLaFiche(document.querySelector('.fiche'));
+                if (liOuverte && liOuverte.isConnected) {
+          if (actuels.length) liOuverte.dataset.nfPhotos = actuels.length;
+          else delete liOuverte.dataset.nfPhotos;
+        }
         var retirees = sessionFiche.initiaux.filter(function(id) {
           return actuels.indexOf(id) === -1;
         });

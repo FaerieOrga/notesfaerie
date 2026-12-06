@@ -876,6 +876,7 @@ function toucheCase(ta) {
     }
 
     var observer = new MutationObserver(function() {
+            badgesPhotos();
            // 1. Boutons MémoTâches et MémoNotes dans le header
       var header = document.querySelector('header');
       if (header && !document.querySelector('.btn-memonotes')) {

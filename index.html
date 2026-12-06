@@ -307,24 +307,17 @@ a.link-auto {
   content: "📷 " attr(data-nf-photos) "  ·  ⏰ À relancer";
 }
 
-/* Accueil : notes et descriptions limitées à 3 lignes */
+/* Accueil : description et notes limitées à 3 lignes */
 .liste li .desc,
-.liste li .note {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
+.liste li .meta > i {
+  display: -webkit-box !important;
+  -webkit-box-orient: vertical !important;
+  -webkit-line-clamp: 3 !important;
   line-clamp: 3;
-  overflow: hidden;
+  overflow: hidden !important;
 }
 
-/* Accueil : zones de texte des cartes limitées à 3 lignes */
-.liste li textarea {
-  height: auto !important;
-  min-height: 0 !important;
-  max-height: calc(3lh + 12px) !important;
-  overflow: hidden !important;
-  resize: none !important;
-}
+</style>
   
 </style>
   

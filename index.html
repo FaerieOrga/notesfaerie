@@ -307,18 +307,19 @@ a.link-auto {
   content: "📷 " attr(data-nf-photos) "  ·  ⏰ À relancer";
 }
 
- /* Réduire les grands cadres de texte à 3 lignes sur la page d'accueil */
-.liste li .nf-tronque {
+/* Normaliser la hauteur des notes et descriptions sur la page d'accueil */
+.liste li .nf-bloc-reduit {
+  max-height: 82px !important;
+  overflow: hidden !important;
   display: -webkit-box !important;
   -webkit-box-orient: vertical !important;
   -webkit-line-clamp: 3 !important;
-  overflow: hidden !important;
-  max-height: 4.8em !important;
 }
-.liste li textarea.nf-tronque {
+.liste li textarea.nf-bloc-reduit {
   display: block !important;
-  height: 4.8em !important;
+  height: 82px !important;
   min-height: 0 !important;
+  max-height: 82px !important;
   resize: none !important;
 }
 
@@ -1126,20 +1127,22 @@ function toucheCase(ta) {
         }
       });
 
-// Réduire automatiquement les gros textes sur la page d'accueil
-      document.querySelectorAll('.liste li *').forEach(function(el) {
-        if (el.tagName === 'TEXTAREA') {
-          el.classList.add('nf-tronque');
-          return;
-        }
-        if (el.tagName === 'INPUT' || el.closest('a, button, h1, h2, h3, strong')) return;
-        var aSousBloc = Array.from(el.children).some(function(c) {
-          return !['B', 'I', 'U', 'S', 'A', 'SPAN', 'BR'].includes(c.tagName);
-        });
-        if (!aSousBloc && (el.textContent || '').trim().length > 120) {
-          el.classList.add('nf-tronque');
-        }
-      });
+// Normaliser la hauteur des notes/descriptions dans les cartes de l'accueil
+  document.querySelectorAll('.liste li').forEach(function(li) {
+    var candidats = li.querySelectorAll('textarea, div, p, pre, span');
+    candidats.forEach(function(el) {
+      if (el.closest('a, button, h1, h2, h3, strong, .nf-filtres')) return;
+      if (el.classList.contains('nf-bloc-reduit')) return;
+
+      var estGrandTextarea = el.tagName === 'TEXTAREA';
+      var estGrandTexte = !el.children.length && (el.textContent || '').trim().length > 110;
+      var estGrandConteneur = el.scrollHeight > 110;
+
+      if (estGrandTextarea || estGrandTexte || estGrandConteneur) {
+        el.classList.add('nf-bloc-reduit');
+      }
+    });
+  });
       
       barreFiltres();
       appliquerFiltre();

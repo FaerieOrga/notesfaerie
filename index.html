@@ -935,12 +935,14 @@ function toucheCase(ta) {
           btnPhoto.textContent = '📷 Ajouter une photo';
           btnPhoto.addEventListener('click', function() { fileInp.click(); });
 
-          fileInp.addEventListener('change', async function() {
-            var files = Array.from(fileInp.files || []);
+                    // Envoi d'une ou plusieurs images vers Drive (fichiers ou captures collées)
+          async function envoyerPhotos(files) {
+            files = (files || []).filter(function(f) { return f && f.type && f.type.indexOf('image/') === 0; });
             if (!files.length) return;
             var titre = trouverTitreFiche(ficheEl, ch);
 
             btnPhoto.disabled = true;
+            btnColler.disabled = true;
             etat.style.display = 'block';
             envoisEnCours++;
 
@@ -973,11 +975,54 @@ function toucheCase(ta) {
               envoisEnCours--;
               etat.style.display = 'none';
               btnPhoto.disabled = false;
+              btnColler.disabled = false;
               fileInp.value = '';
+            }
+          }
+
+          // Bouton Photo : choisir des fichiers
+          fileInp.addEventListener('change', function() {
+            envoyerPhotos(Array.from(fileInp.files || []));
+          });
+
+          // Bouton Coller : lire une capture dans le presse-papiers
+          var btnColler = document.createElement('button');
+          btnColler.type = 'button';
+          btnColler.title = 'Coller une capture d\'écran (ou Ctrl + V dans la fiche)';
+          btnColler.textContent = '📋 Coller une capture';
+          btnColler.addEventListener('click', async function() {
+            try {
+              var contenu = await navigator.clipboard.read();
+              var images = [];
+              for (var k = 0; k < contenu.length; k++) {
+                var type = contenu[k].types.find(function(t) { return t.indexOf('image/') === 0; });
+                if (type) images.push(await contenu[k].getType(type));
+              }
+              if (!images.length) {
+                alert('Aucune image dans le presse-papiers. Fais d\'abord une capture (Win + Maj + S), puis réessaie.');
+                return;
+              }
+              envoyerPhotos(images);
+            } catch (err) {
+              alert('Impossible de lire le presse-papiers. Clique dans la fiche puis fais Ctrl + V.');
             }
           });
 
+          // Ctrl + V n'importe où dans la fiche ouverte
+          function surCollage(e) {
+            if (!ch.isConnected) { document.removeEventListener('paste', surCollage); return; }
+            var items = Array.from((e.clipboardData && e.clipboardData.items) || []);
+            var images = items
+              .filter(function(it) { return it.kind === 'file' && it.type.indexOf('image/') === 0; })
+              .map(function(it) { return it.getAsFile(); });
+            if (!images.length) return;
+            e.preventDefault();
+            envoyerPhotos(images);
+          }
+          document.addEventListener('paste', surCollage);
+
           bar.appendChild(btnPhoto);
+          bar.appendChild(btnColler);
           bar.appendChild(fileInp);
           ch.before(bar);
           ch.after(etat);

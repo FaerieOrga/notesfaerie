@@ -27,9 +27,9 @@
     resize: vertical;
   }
   .fiche textarea.nf-ta-adresse {
-  min-height: 70px !important;
-  height: 80px;
-}
+    min-height: 44px !important;
+    height: 44px !important;
+  }
   @media (min-width: 700px) {
     .fiche { max-width: 900px; }
   }
@@ -305,6 +305,17 @@ a.link-auto {
 .liste li.nf-relance::after { content: "⏰ À relancer"; color: #b45f06; }
 .liste li.nf-relance[data-nf-photos]::after {
   content: "📷 " attr(data-nf-photos) "  ·  ⏰ À relancer";
+}
+
+  /* Tronquer les descriptions et notes à 3 lignes sur la page d'accueil */
+.liste li .desc,
+.liste li .note,
+.liste li p {
+  display: -webkit-box !important;
+  -webkit-box-orient: vertical !important;
+  -webkit-line-clamp: 3 !important;
+  overflow: hidden !important;
+  max-height: 4.8em !important;
 }
 
 </style>
@@ -1085,7 +1096,6 @@ function toucheCase(ta) {
 
         if (!aPhoto && !el.matches('.desc, .note') && !/https?:\/\//.test(t) && !/[\u2610\u2611] /.test(t)) return;
 
-        if (/[\u2610\u2611] /.test(t)) el.style.webkitLineClamp = '10';
         if (el.dataset.nfOut === t) return;
         var h = rendre(t);
         if (h === esc(t)) return;

@@ -26,6 +26,10 @@
     min-height: clamp(220px, 40dvh, 480px);
     resize: vertical;
   }
+  .fiche textarea.nf-ta-adresse {
+  min-height: 70px !important;
+  height: 80px;
+}
   @media (min-width: 700px) {
     .fiche { max-width: 900px; }
   }
@@ -567,7 +571,7 @@ function toucheCase(ta) {
         function idsDeLaFiche(f) {
       var ids = [];
       if (!f) return ids;
-      f.querySelectorAll('textarea').forEach(function(t) {
+      f.querySelectorAll('textarea, input').forEach(function(t) {
         extraireIdsPhotos(t.value).forEach(function(id) {
           if (ids.indexOf(id) === -1) ids.push(id);
         });
@@ -693,30 +697,229 @@ function toucheCase(ta) {
       }
     }
 
+    function nomChampTextarea(ta) {
+      var labelEl = ta.closest('label') || ta.previousElementSibling;
+      if (!labelEl && ta.parentElement && ta.parentElement.children.length === 1) {
+        labelEl = ta.parentElement.previousElementSibling;
+      }
+      if (!labelEl && ta.parentElement) {
+        var prev = ta.parentElement.previousElementSibling;
+        if (prev && !prev.querySelector('textarea, input, select')) labelEl = prev;
+      }
+      if (!labelEl) return '';
+      var clone = labelEl.cloneNode(true);
+      clone.querySelectorAll('.nf-barre, .nf-galerie, .nf-upload-etat, input, select, textarea, button').forEach(function(el) { el.remove(); });
+      return clone.textContent.trim().toLowerCase()
+        .normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    }
+
+    function nomDuChamp(el) {
+      var labelEl = el.closest('label') || el.previousElementSibling;
+      if (!labelEl && el.parentElement) {
+        var prev = el.parentElement.previousElementSibling;
+        if (prev && !prev.querySelector('textarea, input, select')) labelEl = prev;
+      }
+      if (!labelEl) return '';
+      var clone = labelEl.cloneNode(true);
+      clone.querySelectorAll('.nf-barre, .nf-galerie, .nf-upload-etat, input, select, textarea, button').forEach(function(x) { x.remove(); });
+      return clone.textContent.trim().toLowerCase()
+        .normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    }
+
+    function majValeurChamp(ch, nv) {
+      var proto = ch.tagName === 'TEXTAREA' ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+      var st = Object.getOwnPropertyDescriptor(proto, 'value').set;
+      var anc = ch.value;
+      st.call(ch, nv);
+      if (ch._valueTracker) ch._valueTracker.setValue(anc);
+      ch.dispatchEvent(new Event('input', { bubbles: true }));
+      ch.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+
+    function majGalerieChamp(ch) {
+      var gal = ch.parentElement.querySelector('.nf-galerie');
+      if (!gal) {
+        gal = document.createElement('div');
+        gal.className = 'nf-galerie';
+        ch.after(gal);
+      }
+      var ids = extraireIdsPhotos(ch.value);
+      var cle = ids.join(',');
+      if (gal.dataset.ids === cle) return;
+      gal.dataset.ids = cle;
+      gal.innerHTML = '';
+
+      ids.forEach(function(id) {
+        var item = document.createElement('div');
+        item.className = 'nf-photo-item';
+
+        var lien = document.createElement('a');
+        lien.href = 'https://drive.google.com/file/d/' + id + '/view';
+        lien.target = '_blank';
+        lien.rel = 'noopener';
+
+        var img = document.createElement('img');
+        img.src = 'https://drive.google.com/thumbnail?id=' + id + '&sz=w800';
+        img.alt = 'Photo de la fiche';
+        lien.appendChild(img);
+
+        var del = document.createElement('button');
+        del.type = 'button';
+        del.className = 'nf-photo-del';
+        del.textContent = '\u2715';
+        del.title = 'Retirer cette photo';
+        del.addEventListener('click', function(e) {
+          e.preventDefault();
+          var nv = (ch.value || '').replace(new RegExp('\\s*\\[(?:📷|Photo):' + id + '\\]'), '').trim();
+          majValeurChamp(ch, nv);
+          majGalerieChamp(ch);
+          if (sessionFiche && sessionFiche.ajoutes.indexOf(id) !== -1) {
+            supprimerDuDrive([id]);
+            sessionFiche.ajoutes = sessionFiche.ajoutes.filter(function(x) { return x !== id; });
+          }
+        });
+
+        item.appendChild(lien);
+        item.appendChild(del);
+        gal.appendChild(item);
+      });
+    }
+
     function barre() {
       surveillerFermetureFiche();
 
-      document.querySelectorAll('.fiche textarea').forEach(function(ta) {
-        // Mémoriser les photos déjà présentes à l'ouverture de la fiche
-                var ficheEl = ta.closest('.fiche');
-        if (!sessionFiche || sessionFiche.fiche !== ficheEl) {
-          if (sessionFiche && !sessionFiche.actionFaite && sessionFiche.ajoutes.length) {
-            supprimerDuDrive(sessionFiche.ajoutes);
-          }
-          sessionFiche = {
-            fiche: ficheEl,
-            initiaux: idsDeLaFiche(ficheEl),
-            ajoutes: [],
-            actionFaite: false
-          };
+      var ficheEl = document.querySelector('.fiche');
+      if (!ficheEl) return;
+
+      if (!sessionFiche || sessionFiche.fiche !== ficheEl) {
+        if (sessionFiche && !sessionFiche.actionFaite && sessionFiche.ajoutes.length) {
+          supprimerDuDrive(sessionFiche.ajoutes);
+        }
+        var initIds = [];
+        ficheEl.querySelectorAll('textarea, input').forEach(function(c) {
+          extraireIdsPhotos(c.value).forEach(function(id) {
+            if (initIds.indexOf(id) === -1) initIds.push(id);
+          });
+        });
+        sessionFiche = {
+          fiche: ficheEl,
+          initiaux: initIds,
+          ajoutes: [],
+          actionFaite: false
+        };
+      }
+
+      // Parcourir tous les champs de la fiche (grands cadres textarea + petits champs input)
+      ficheEl.querySelectorAll('textarea, input').forEach(function(ch) {
+        if (ch.type === 'file' || ch.type === 'date' || ch.type === 'checkbox' || ch.dataset.nfCanal) return;
+
+        var nom = nomDuChamp(ch);
+        var estAdresse = nom.indexOf('adresse') === 0;
+        var estPhoto = nom.indexOf('photo') === 0;
+
+        // Afficher la galerie si c'est le champ Photo (ou une ancienne fiche qui a encore des photos ailleurs)
+        if (estPhoto || /\[(?:📷|Photo):/.test(ch.value || '')) {
+          majGalerieChamp(ch);
         }
 
-        majGalerie(ta);
-        var prev = ta.previousElementSibling;
+        // Ne rien ajouter aux petits champs classiques (Nom, Contact...) sauf si c'est Adresse ou Photo
+        if (ch.tagName === 'INPUT' && !estAdresse && !estPhoto) return;
+
+        // Si la barre de boutons est déjà là, ne pas la recréer
+        var prev = ch.previousElementSibling;
         if (prev && prev.classList.contains('nf-barre')) return;
 
         var bar = document.createElement('div');
         bar.className = 'nf-barre';
+
+        // CAS 1 : Champ ADRESSE -> petit cadre + uniquement le bouton Carte
+        if (estAdresse) {
+          if (ch.tagName === 'TEXTAREA') ch.classList.add('nf-ta-adresse');
+          var btnCarte = document.createElement('button');
+          btnCarte.type = 'button';
+          btnCarte.title = 'Ouvrir cette adresse dans Google Maps';
+          btnCarte.textContent = '🗺️ Carte';
+          btnCarte.addEventListener('mousedown', function(e) { e.preventDefault(); });
+          btnCarte.addEventListener('click', function() {
+            var q = (ch.value || '').trim() || trouverTitreFiche(ficheEl, ch);
+            window.open('https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(q), '_blank', 'noopener');
+          });
+          bar.appendChild(btnCarte);
+          ch.before(bar);
+          return;
+        }
+
+        // CAS 2 : Champ PHOTO -> uniquement le bouton Photo (et on cache le cadre de codes bruts)
+        if (estPhoto) {
+          ch.style.display = 'none';
+
+          var fileInp = document.createElement('input');
+          fileInp.type = 'file';
+          fileInp.accept = 'image/*';
+          fileInp.multiple = true;
+          fileInp.style.display = 'none';
+
+          var etat = document.createElement('div');
+          etat.className = 'nf-upload-etat';
+          etat.style.display = 'none';
+
+          var btnPhoto = document.createElement('button');
+          btnPhoto.type = 'button';
+          btnPhoto.title = 'Ajouter une ou plusieurs photos';
+          btnPhoto.textContent = '📷 Ajouter une photo';
+          btnPhoto.addEventListener('click', function() { fileInp.click(); });
+
+          fileInp.addEventListener('change', async function() {
+            var files = Array.from(fileInp.files || []);
+            if (!files.length) return;
+            var titre = trouverTitreFiche(ficheEl, ch);
+
+            btnPhoto.disabled = true;
+            etat.style.display = 'block';
+            envoisEnCours++;
+
+            try {
+              for (var i = 0; i < files.length; i++) {
+                if (!ch.isConnected) break;
+                etat.textContent = 'Envoi photo ' + (i + 1) + '/' + files.length + ' vers Drive... (attends avant d\'enregistrer)';
+                try {
+                  var b64 = await compresserImage(files[i], 1600, 0.82);
+                  var resp = await fetch(SCRIPT_UPLOAD_URL, {
+                    method: 'POST',
+                    body: JSON.stringify({ titre: titre, base64: b64 })
+                  });
+                  var res = await resp.json();
+                  if (res.ok && res.id) {
+                    if (!ch.isConnected) { supprimerDuDrive([res.id]); break; }
+                    if (sessionFiche) sessionFiche.ajoutes.push(res.id);
+                    var sep = ch.value && !ch.value.endsWith(' ') && !ch.value.endsWith('\n') ? (ch.tagName === 'TEXTAREA' ? '\n' : ' ') : '';
+                    var nv = (ch.value || '') + sep + '[Photo:' + res.id + ']';
+                    majValeurChamp(ch, nv);
+                    majGalerieChamp(ch);
+                  } else {
+                    alert('Erreur Drive : ' + (res.error || 'inconnue'));
+                  }
+                } catch (err) {
+                  alert('Impossible d\'envoyer la photo : ' + err.message);
+                }
+              }
+            } finally {
+              envoisEnCours--;
+              etat.style.display = 'none';
+              btnPhoto.disabled = false;
+              fileInp.value = '';
+            }
+          });
+
+          bar.appendChild(btnPhoto);
+          bar.appendChild(fileInp);
+          ch.before(bar);
+          ch.after(etat);
+          ch.addEventListener('input', function() { majGalerieChamp(ch); });
+          return;
+        }
+
+        // CAS 3 : Autres grands cadres (Notes, Description...) -> Mise en page + Modèle (sans Photo ni Carte)
         [['<b>G</b>', '**', 'Gras'], ['<i>I</i>', '*', 'Italique'],
          ['<u>S</u>', '__', 'Souligné'], ['<s>B</s>', '~~', 'Barré'],
          ['\u2610', null, 'Case à cocher']].forEach(function(d) {
@@ -725,73 +928,10 @@ function toucheCase(ta) {
           btn.title = d[2];
           btn.innerHTML = d[0];
           btn.addEventListener('mousedown', function(e) { e.preventDefault(); });
-          btn.addEventListener('click', function() { d[1] ? entourer(ta, d[1]) : cases(ta); });
+          btn.addEventListener('click', function() { d[1] ? entourer(ch, d[1]) : cases(ch); });
           bar.appendChild(btn);
         });
 
-        var fileInp = document.createElement('input');
-        fileInp.type = 'file';
-        fileInp.accept = 'image/*';
-        fileInp.multiple = true;
-        fileInp.style.display = 'none';
-
-        var etat = document.createElement('div');
-        etat.className = 'nf-upload-etat';
-        etat.style.display = 'none';
-
-        var btnPhoto = document.createElement('button');
-        btnPhoto.type = 'button';
-        btnPhoto.title = 'Ajouter une ou plusieurs photos';
-        btnPhoto.textContent = '📷';
-        btnPhoto.addEventListener('click', function() { fileInp.click(); });
-
-                fileInp.addEventListener('change', async function() {
-          var files = Array.from(fileInp.files || []);
-          if (!files.length) return;
-          var fiche = ta.closest('.fiche');
-          var titre = trouverTitreFiche(fiche, ta);
-
-          btnPhoto.disabled = true;
-          etat.style.display = 'block';
-          envoisEnCours++;
-
-          try {
-            for (var i = 0; i < files.length; i++) {
-              if (!ta.isConnected) break;
-              etat.textContent = 'Envoi photo ' + (i + 1) + '/' + files.length + ' vers Drive... (attends avant d\'enregistrer)';
-              try {
-                var b64 = await compresserImage(files[i], 1600, 0.82);
-                var resp = await fetch(SCRIPT_UPLOAD_URL, {
-                  method: 'POST',
-                  body: JSON.stringify({ titre: titre, base64: b64 })
-                });
-                var res = await resp.json();
-                if (res.ok && res.id) {
-                  // Fiche fermée entre-temps : la photo ne servirait à rien
-                  if (!ta.isConnected) { supprimerDuDrive([res.id]); break; }
-                  if (sessionFiche) sessionFiche.ajoutes.push(res.id);
-                  var sep = ta.value && !ta.value.endsWith('\n') ? '\n' : '';
-                  var nv = ta.value + sep + '[Photo:' + res.id + ']';
-                  majTexte(ta, nv, nv.length, nv.length);
-                  majGalerie(ta);
-                } else {
-                  alert('Erreur Drive : ' + (res.error || 'inconnue'));
-                }
-              } catch (err) {
-                alert('Impossible d\'envoyer la photo : ' + err.message);
-              }
-            }
-          } finally {
-            envoisEnCours--;
-            etat.style.display = 'none';
-            btnPhoto.disabled = false;
-            fileInp.value = '';
-          }
-        });
-
-        bar.appendChild(btnPhoto);
-        bar.appendChild(fileInp);
-                // Bouton Modèle : insère les lignes à remplir pour un terrain
         var btnModele = document.createElement('button');
         btnModele.type = 'button';
         btnModele.title = 'Insérer le modèle de fiche terrain';
@@ -808,29 +948,16 @@ function toucheCase(ta) {
             'Contact : ',
             'Date de visite : '
           ].join('\n');
-          var sep = ta.value && !ta.value.endsWith('\n') ? '\n' : '';
-          var nv = ta.value + sep + modele;
-          majTexte(ta, nv, nv.length, nv.length);
+          var sep = ch.value && !ch.value.endsWith('\n') ? '\n' : '';
+          var nv = ch.value + sep + modele;
+          majTexte(ch, nv, nv.length, nv.length);
         });
         bar.appendChild(btnModele);
 
-        // Bouton Carte : ouvre Google Maps sur le texte sélectionné (sinon sur le titre)
-        var btnCarte = document.createElement('button');
-        btnCarte.type = 'button';
-        btnCarte.title = 'Ouvrir dans Google Maps (sélectionne une adresse, sinon le titre est utilisé)';
-        btnCarte.textContent = '🗺️ Carte';
-        btnCarte.addEventListener('mousedown', function(e) { e.preventDefault(); });
-        btnCarte.addEventListener('click', function() {
-          var sel = ta.value.slice(ta.selectionStart, ta.selectionEnd).trim();
-          var q = sel || trouverTitreFiche(ta.closest('.fiche'), ta);
-          window.open('https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(q), '_blank', 'noopener');
-        });
-        bar.appendChild(btnCarte);
-        ta.before(bar);
-        ta.after(etat);
-        ta.addEventListener('keydown', entree);
-        ta.addEventListener('click', function() { toucheCase(ta); });
-        ta.addEventListener('input', function() { majGalerie(ta); });
+        ch.before(bar);
+        ch.addEventListener('keydown', entree);
+        ch.addEventListener('click', function() { toucheCase(ch); });
+        ch.addEventListener('input', function() { majGalerieChamp(ch); });
       });
     }
 

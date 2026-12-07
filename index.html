@@ -1137,7 +1137,7 @@ function toucheCase(ta) {
         }
 
                 // Ignorer les champs cachés de l'appli
-        if (inp.type === 'hidden') return;
+        if (inp.type === 'hidden' || inp.getClientRects().length === 0) return;
 
         // Trouver le libellé du champ
         var labelEl = inp.closest('label') || inp.previousElementSibling;

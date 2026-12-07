@@ -633,6 +633,19 @@ function toucheCase(ta) {
       })
       .catch(function() {});
 
+    
+    // Récupérer les listes déroulantes du Sheet
+    fetch(SCRIPT_UPLOAD_URL, { method: 'POST', body: JSON.stringify({ action: 'getListes' }) })
+      .then(function(r) { return r.json(); })
+      .then(function(res) {
+        if (!res || !res.ok || !res.listes) return;
+        var nouv = {};
+        Object.keys(res.listes).forEach(function(k) { nouv[sansAccent(k)] = res.listes[k]; });
+        LISTES = Object.assign({}, LISTES_DEFAUT, nouv);
+        try { localStorage.setItem('nfListes', JSON.stringify(nouv)); } catch (e) {}
+      })
+      .catch(function() {});
+
     // Mémoire de la fiche ouverte pour gérer Enregistrer / Annuler / Supprimer
     var sessionFiche = null;
     var envoisEnCours = 0;
@@ -1087,24 +1100,28 @@ function toucheCase(ta) {
       });
     }
 
+        // Listes déroulantes : lues dans le Google Sheet, avec une liste de secours
+    var LISTES_DEFAUT = {
+      canal: ['-', 'SMS', 'Mail', 'Appel et contact ok', 'Appel tenté avec message', 'Appel tenté sans possibilité de message', 'Face à face', 'Messenger']
+    };
+    var LISTES = LISTES_DEFAUT;
+    try {
+      var listesMemo = JSON.parse(localStorage.getItem('nfListes') || 'null');
+      if (listesMemo) LISTES = Object.assign({}, LISTES_DEFAUT, listesMemo);
+    } catch (e) {}
+
+    function sansAccent(s) {
+      return String(s || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    }
+
     function menuCanal() {
-      var OPTIONS_CANAL = [
-        '-',
-        'SMS',
-        'Mail',
-        'Appel et contact ok',
-        'Appel tenté avec message',
-        'Appel tenté sans possibilité de message',
-        'Face à face',
-        'Messenger'
-      ];
       var fiche = document.querySelector('.fiche');
       if (!fiche) return;
 
       fiche.querySelectorAll('input').forEach(function(inp) {
-        if (inp.type === 'date' || inp.type === 'checkbox') return;
+        if (inp.type === 'date' || inp.type === 'checkbox' || inp.type === 'file' || inp.type === 'number') return;
 
-        // Si le menu déroulant est déjà créé, garder sa valeur synchronisée
+        // Menu déjà créé : garder sa valeur synchronisée
         if (inp.dataset.nfCanal) {
           var selExistant = inp.nextElementSibling;
           if (selExistant && selExistant.tagName === 'SELECT' && selExistant.value !== inp.value) {
@@ -1119,25 +1136,26 @@ function toucheCase(ta) {
           return;
         }
 
-        // Vérifier que le libellé du champ est bien "Canal"
+        // Trouver le libellé du champ
         var labelEl = inp.closest('label') || inp.previousElementSibling;
         if (!labelEl && inp.parentElement && inp.parentElement.children.length === 1) {
           labelEl = inp.parentElement.previousElementSibling;
         }
         if (!labelEl) return;
-
         var clone = labelEl.cloneNode(true);
         clone.querySelectorAll('input, select, textarea').forEach(function(el) { el.remove(); });
-        if (clone.textContent.trim().toLowerCase() !== 'canal') return;
+
+        // Ce champ a-t-il un menu déroulant dans le Sheet ?
+        var options = LISTES[sansAccent(clone.textContent)];
+        if (!options || !options.length) return;
 
         inp.dataset.nfCanal = '1';
 
-        // Créer le menu déroulant avec le même style que Auteur et Résultat
         var sel = document.createElement('select');
         var modele = fiche.querySelector('select');
         if (modele && modele.className) sel.className = modele.className;
 
-        var liste = OPTIONS_CANAL.slice();
+        var liste = options.slice();
         if (inp.value && liste.indexOf(inp.value) === -1) liste.unshift(inp.value);
         if (liste.indexOf('') === -1) liste.unshift('');
 
@@ -1163,7 +1181,6 @@ function toucheCase(ta) {
         inp.after(sel);
       });
     }
-
     var observer = new MutationObserver(function() {
             badgesPhotos();
            // 1. Boutons MémoTâches et MémoNotes dans le header

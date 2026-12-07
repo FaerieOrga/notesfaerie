@@ -1118,6 +1118,13 @@ function toucheCase(ta) {
       var fiche = document.querySelector('.fiche');
       if (!fiche) return;
 
+      
+      // Retirer mes menus orphelins (l'appli a remplacé le champ par son propre menu)
+      fiche.querySelectorAll('select[data-nf-menu]').forEach(function(s) {
+        var lie = s.previousElementSibling;
+        if (!lie || !lie.dataset || !lie.dataset.nfCanal) s.remove();
+      });
+
       fiche.querySelectorAll('input').forEach(function(inp) {
         if (inp.type === 'date' || inp.type === 'checkbox' || inp.type === 'file' || inp.type === 'number') return;
 
@@ -1159,6 +1166,7 @@ function toucheCase(ta) {
         inp.dataset.nfCanal = '1';
 
         var sel = document.createElement('select');
+                sel.dataset.nfMenu = '1';
         var modele = fiche.querySelector('select');
         if (modele && modele.className) sel.className = modele.className;
 

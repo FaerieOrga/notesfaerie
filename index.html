@@ -517,7 +517,7 @@ function toucheCase(ta) {
       btnEtat.title = 'Afficher / masquer les états';
       btnEtat.addEventListener('click', function() {
         etatsReplies = !etatsReplies;
-        try { localStorage.setItem('nfEtatsReplie', etatsReplies ? '0' === '1' ? '1' : (etatsReplies ? '1' : '0') : '0'); } catch (e) {}
+                try { localStorage.setItem('nfEtatsReplie', etatsReplies ? '1' : '0'); } catch (e) {}
         appliquerFiltre();
       });
       rech.after(btnEtat);

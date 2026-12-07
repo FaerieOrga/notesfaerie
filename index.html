@@ -391,6 +391,16 @@ a.link-auto {
   cursor: pointer;
 }
 .nf-filtres.nf-replie { display: none !important; }
+
+  /* Ligne : bouton des états + réglage de relance */
+.nf-ligne-etats {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+.nf-ligne-etats .nf-etats-toggle { margin-top: 0; }
   
 </style>
   
@@ -510,7 +520,7 @@ function toucheCase(ta) {
         fetch(SCRIPT_UPLOAD_URL, { method: 'POST', body: JSON.stringify({ action: 'setConfig', joursRelance: n }) }).catch(function() {});
         relances();
       });
-      bar.appendChild(reg);
+      
            var btnEtat = document.createElement('button');
       btnEtat.type = 'button';
       btnEtat.className = 'nf-etats-toggle';
@@ -520,8 +530,12 @@ function toucheCase(ta) {
                 try { localStorage.setItem('nfEtatsReplie', etatsReplies ? '1' : '0'); } catch (e) {}
         appliquerFiltre();
       });
-      rech.after(btnEtat);
-      btnEtat.after(bar);
+            var ligne = document.createElement('div');
+      ligne.className = 'nf-ligne-etats';
+      ligne.appendChild(btnEtat);
+      ligne.appendChild(reg);
+      rech.after(ligne);
+      ligne.after(bar);
     }
 
     function appliquerFiltre() {

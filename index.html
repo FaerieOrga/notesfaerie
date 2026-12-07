@@ -354,6 +354,26 @@ a.link-auto {
   .nf-aide-photo { display: none; }
 }
 
+  /* Sujets dans un menu rétractable */
+.nf-sujets-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  margin-bottom: 4px;
+  padding: 6px 16px;
+  min-height: 40px;
+  border: 0;
+  border-radius: 999px;
+  background: #38bdf8;
+  color: #fff;
+  font-size: 17px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 1px 4px rgba(27, 38, 32, 0.15);
+}
+.chips.nf-replie { display: none !important; }
+
 </style>
   
 <script>
@@ -1196,6 +1216,54 @@ function toucheCase(ta) {
         inp.after(sel);
       });
     }
+
+    // --- Sujets dans un menu rétractable ---
+    var sujetsReplies = true;
+    try { sujetsReplies = localStorage.getItem('nfSujetsReplie') !== '0'; } catch (e) {}
+
+    function sujetActif(chips) {
+      var items = Array.from(chips.children);
+      var actif = items.find(function(b) {
+        return b.getAttribute('aria-pressed') === 'true' || b.getAttribute('aria-selected') === 'true' ||
+          /(^|\s)(on|active|actif|selected|courant)(\s|$)/i.test(b.className);
+      });
+      if (!actif) actif = items.find(function(b) { return getComputedStyle(b).color === 'rgb(255, 255, 255)'; });
+      return actif ? actif.textContent.trim() : '';
+    }
+
+    function menuSujets() {
+      var chips = document.querySelector('.chips');
+      if (!chips) return;
+      var btn = document.querySelector('.nf-sujets-toggle');
+      if (!btn) {
+        btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'nf-sujets-toggle';
+        btn.title = 'Afficher / masquer les sujets';
+        btn.style.marginLeft = getComputedStyle(chips).paddingLeft;
+        btn.addEventListener('click', function() {
+          sujetsReplies = !sujetsReplies;
+          try { localStorage.setItem('nfSujetsReplie', sujetsReplies ? '1' : '0'); } catch (e) {}
+          menuSujets();
+        });
+        chips.before(btn);
+      }
+      chips.classList.toggle('nf-replie', sujetsReplies);
+      var texte = '📂 ' + (sujetActif(chips) || 'Choisir un sujet') + (sujetsReplies ? '  ▾' : '  ▴');
+      if (btn.textContent !== texte) btn.textContent = texte;
+    }
+
+    // Choisir un sujet referme la liste (sauf « + Sujet »)
+    document.addEventListener('click', function(e) {
+      var chip = e.target.closest && e.target.closest('.chips > *');
+      if (!chip || /^\+/.test(chip.textContent.trim())) return;
+      setTimeout(function() {
+        sujetsReplies = true;
+        try { localStorage.setItem('nfSujetsReplie', '1'); } catch (err) {}
+        menuSujets();
+      }, 150);
+    });
+    
     var observer = new MutationObserver(function() {
             badgesPhotos();
            // 1. Boutons MémoTâches et MémoNotes dans le header
@@ -1272,6 +1340,7 @@ function toucheCase(ta) {
       
       barreFiltres();
       appliquerFiltre();
+      menuSujets();
     });
     observer.observe(document.body, { childList: true, subtree: true });
     

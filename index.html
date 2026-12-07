@@ -374,6 +374,24 @@ a.link-auto {
 }
 .chips.nf-replie { display: none !important; }
 
+/* États (filtres) dans un menu rétractable */
+.nf-etats-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  padding: 4px 14px;
+  min-height: 34px;
+  border: 1px solid rgba(27, 38, 32, 0.25);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.9);
+  color: #1b2620;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.nf-filtres.nf-replie { display: none !important; }
+  
 </style>
   
 <script>
@@ -454,6 +472,8 @@ function toucheCase(ta) {
 }
 
         var filtreStatut = '';
+        var etatsReplies = true;
+    try { etatsReplies = localStorage.getItem('nfEtatsReplie') !== '0'; } catch (e) {}
         var JOURS_RELANCE = 21;
     try { JOURS_RELANCE = parseInt(localStorage.getItem('nfJoursRelance'), 10) || 21; } catch (e) {}
 
@@ -468,8 +488,10 @@ function toucheCase(ta) {
         b.type = 'button';
         b.textContent = f[1];
         b.dataset.filtre = f[0];
-        b.addEventListener('click', function() {
+          b.addEventListener('click', function() {
           filtreStatut = f[0];
+          etatsReplies = true;
+          try { localStorage.setItem('nfEtatsReplie', '1'); } catch (e) {}
           appliquerFiltre();
         });
         bar.appendChild(b);
@@ -489,7 +511,17 @@ function toucheCase(ta) {
         relances();
       });
       bar.appendChild(reg);
-      rech.after(bar);
+           var btnEtat = document.createElement('button');
+      btnEtat.type = 'button';
+      btnEtat.className = 'nf-etats-toggle';
+      btnEtat.title = 'Afficher / masquer les états';
+      btnEtat.addEventListener('click', function() {
+        etatsReplies = !etatsReplies;
+        try { localStorage.setItem('nfEtatsReplie', etatsReplies ? '0' === '1' ? '1' : (etatsReplies ? '1' : '0') : '0'); } catch (e) {}
+        appliquerFiltre();
+      });
+      rech.after(btnEtat);
+      btnEtat.after(bar);
     }
 
     function appliquerFiltre() {
@@ -499,6 +531,15 @@ function toucheCase(ta) {
       document.querySelectorAll('.liste li').forEach(function(li) {
         li.classList.toggle('nf-cache', !!filtreStatut && !li.classList.contains(filtreStatut));
       });
+            var barEtats = document.querySelector('.nf-filtres');
+      var btnEtats = document.querySelector('.nf-etats-toggle');
+      if (barEtats) barEtats.classList.toggle('nf-replie', etatsReplies);
+      if (btnEtats) {
+        var actifEtat = barEtats && barEtats.querySelector('button.actif');
+        var nomEtat = actifEtat && actifEtat.dataset.filtre ? actifEtat.textContent : 'Tous les états';
+        var texteEtat = '🏷️ ' + nomEtat + (etatsReplies ? '  ▾' : '  ▴');
+        if (btnEtats.textContent !== texteEtat) btnEtats.textContent = texteEtat;
+      }
     }
 
     function relances() {

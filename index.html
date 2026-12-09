@@ -401,6 +401,24 @@ a.link-auto {
   margin-top: 8px;
 }
 .nf-ligne-etats .nf-etats-toggle { margin-top: 0; }
+
+  /* Téléphone : réglage de relance à gauche et plus compact */
+@media (max-width: 720px) {
+  .nf-relance-reglage {
+    margin-left: 0;
+    font-size: 13px;
+    padding: 2px 8px;
+    gap: 3px;
+  }
+  .nf-relance-reglage input {
+    width: 42px !important;
+    font-size: 13px !important;
+  }
+  .nf-etats-toggle {
+    font-size: 14px;
+    padding: 4px 12px;
+  }
+}
   
 </style>
   
@@ -678,6 +696,7 @@ function toucheCase(ta) {
           if (STAT[t]) cls = STAT[t];
         });
         Object.keys(STAT).forEach(function(k) { li.classList.remove(STAT[k]); });
+          if (cls) li.classList.add(cls);
         li.classList.toggle('nf-sans-etat', !cls);
       });
     }

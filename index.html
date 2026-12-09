@@ -499,7 +499,7 @@ function toucheCase(ta) {
   majTexte(ta, v.slice(0, d) + n + v.slice(d + 1), d + 2, d + 2);
 }
 
-        var filtreStatut = '';
+        var filtreStatut = 'nf-hors-abandonnes';
         var etatsReplies = true;
     try { etatsReplies = localStorage.getItem('nfEtatsReplie') !== '0'; } catch (e) {}
         var JOURS_RELANCE = 21;
@@ -511,7 +511,7 @@ function toucheCase(ta) {
       var bar = document.createElement('div');
       bar.className = 'nf-filtres';
             [['', 'Tous'], ['st-en-cours', 'En cours'], ['st-en-attente', 'En attente'],
-       ['st-oui', 'Oui'], ['st-non', 'Non'], ['st-abandonne', 'Abandonné'],
+       ['st-oui', 'Oui'], ['st-non', 'Non'], ['st-abandonne', 'Abandonné'],['nf-hors-abandonnes', 'Hors abandonnés'],
        ['nf-sans-etat', 'Sans état']].forEach(function(f) {
         var b = document.createElement('button');
         b.type = 'button';
@@ -562,7 +562,10 @@ function toucheCase(ta) {
         b.classList.toggle('actif', b.dataset.filtre === filtreStatut);
       });
       document.querySelectorAll('.liste li').forEach(function(li) {
-        li.classList.toggle('nf-cache', !!filtreStatut && !li.classList.contains(filtreStatut));
+                var cache = false;
+        if (filtreStatut === 'nf-hors-abandonnes') cache = li.classList.contains('st-abandonne');
+        else if (filtreStatut) cache = !li.classList.contains(filtreStatut);
+        li.classList.toggle('nf-cache', cache);
       });
             var barEtats = document.querySelector('.nf-filtres');
       var btnEtats = document.querySelector('.nf-etats-toggle');
